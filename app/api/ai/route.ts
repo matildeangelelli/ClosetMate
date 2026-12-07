@@ -9,7 +9,10 @@ import {
 import type { ClothingTags } from "@/lib/types";
 import { NextResponse } from "next/server";
 
+export const maxDuration = 30;
+
 const MAX_IMAGE_CHARS = 5_500_000;
+const MODEL_TIMEOUT_MS = 25_000;
 
 const MOCK_TAGS: ClothingTags[] = [
   {
@@ -124,7 +127,7 @@ async function askModel(
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
       body: JSON.stringify({
         model: "gpt-4o-mini",
         response_format: { type: "json_object" },
@@ -134,11 +137,14 @@ async function askModel(
 
     const payload = (await response.json().catch(() => ({}))) as ChatPayload;
     if (!response.ok) {
-      const message = payload.error?.message?.slice(0, 220);
+      const message = redactSecret(
+        payload.error?.message || "The request could not be completed.",
+      );
+      console.error("OpenAI request failed:", response.status, message);
       return {
         ok: false as const,
         status: response.status,
-        error: message || "The request could not be completed.",
+        error: message.slice(0, 220),
       };
     }
 
@@ -165,7 +171,17 @@ async function askModel(
     return { ok: true as const, json };
   }
 
+  console.error("OpenAI request failed:", unusable.status, unusable.error);
   return unusable;
+}
+
+function logAiFailure(error: unknown) {
+  const message = error instanceof Error ? error.message : "OpenAI request failed";
+  console.error("OpenAI request failed:", redactSecret(message));
+}
+
+function redactSecret(text: string) {
+  return text.replace(/sk-[A-Za-z0-9_-]+/g, "[redacted]");
 }
 
 function closetOnly<T extends { item_ids: string[] }>(
@@ -221,6 +237,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ outfits: [], exhausted: true });
     }
     if (!apiKey) {
+      console.error("OpenAI request failed: OPENAI_API_KEY is not set");
       const outfits = closetOnly(
         plan.outfits,
         new Set(items.map((item) => item.id)),
@@ -240,12 +257,25 @@ export async function POST(request: Request) {
         copyPrompt(plan.outfits, items, occasion, weather),
         (json) => json !== null && typeof json === "object",
       );
-      const copied = result.ok ? applyStylistCopy(plan.outfits, result.json) : plan.outfits;
+      if (!result.ok) {
+        const outfits = closetOnly(plan.outfits, allowed, focusId);
+        return NextResponse.json({
+          mocked: true,
+          outfits,
+          exhausted: outfits.length === 0,
+        });
+      }
+      const copied = applyStylistCopy(plan.outfits, result.json);
       const outfits = closetOnly(copied, allowed, focusId);
       return NextResponse.json({ outfits, exhausted: outfits.length === 0 });
-    } catch {
+    } catch (error) {
+      logAiFailure(error);
       const outfits = closetOnly(plan.outfits, allowed, focusId);
-      return NextResponse.json({ outfits, exhausted: outfits.length === 0 });
+      return NextResponse.json({
+        mocked: true,
+        outfits,
+        exhausted: outfits.length === 0,
+      });
     }
   }
 
@@ -255,6 +285,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: photo.error }, { status: photo.status });
     }
     if (!apiKey) {
+      console.error("OpenAI request failed: OPENAI_API_KEY is not set");
       return NextResponse.json(mockRating());
     }
     try {
@@ -286,7 +317,8 @@ export async function POST(request: Request) {
         );
       }
       return NextResponse.json(rating);
-    } catch {
+    } catch (error) {
+      logAiFailure(error);
       return NextResponse.json(
         { error: "Couldn't reach OpenAI. Check your connection and try again." },
         { status: 502 },
@@ -305,6 +337,7 @@ export async function POST(request: Request) {
   const image = photo.image;
 
   if (!apiKey) {
+    console.error("OpenAI request failed: OPENAI_API_KEY is not set");
     return NextResponse.json(mockTags());
   }
 
@@ -328,7 +361,8 @@ export async function POST(request: Request) {
       );
     }
     return NextResponse.json(tags);
-  } catch {
+  } catch (error) {
+    logAiFailure(error);
     return NextResponse.json(
       { error: "Couldn't reach OpenAI. Check your connection and try again." },
       { status: 502 },

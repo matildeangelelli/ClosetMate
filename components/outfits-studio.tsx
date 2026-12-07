@@ -322,7 +322,7 @@ export function OutfitsStudio() {
       ) : null}
       {sample ? (
         <RetryNotice
-          message="The stylist isn't connected. These looks use only clothes you own."
+          message="Our AI stylist is taking a break — here are looks we put together from your closet."
           onRetry={() => void generate()}
         />
       ) : null}
