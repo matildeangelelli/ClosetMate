@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Shirt } from "lucide-react";
 import { useAddItem } from "@/components/add-item-provider";
+import { ClosetWelcome, useWelcomeDismissed } from "@/components/closet-welcome";
 import { PageHeading } from "@/components/page-heading";
 import { RetryNotice } from "@/components/retry-notice";
 import { Reveal } from "@/components/reveal";
@@ -22,10 +23,13 @@ export function ClosetHome() {
     getClosetServerSnapshot,
   );
   const hydrated = useHydrated();
+  const welcomeDismissed = useWelcomeDismissed();
   const openAddItem = useAddItem();
   const [demoError, setDemoError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const focus = items.find((item) => item.category === "Tops") ?? items[0];
+  const demoClosetOpen = items.length > 0 && items.every((item) => item.id.startsWith("demo-"));
+  const ownClothes = items.some((item) => !item.id.startsWith("demo-"));
 
   function removeItem(id: string) {
     setDemoError(null);
@@ -56,6 +60,8 @@ export function ClosetHome() {
   return (
     <main>
       <PageHeading title="My Closet" detail="Pieces you own, ready to wear." />
+      {hydrated && (items.length === 0 || demoClosetOpen) ? <ClosetWelcome /> : null}
+      {hydrated && ownClothes && !welcomeDismissed ? <ClosetWelcome compact /> : null}
       {hydrated && items.length > 0 ? (
         <div className="mt-5 flex gap-2">
           <Link
