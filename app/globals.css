@@ -1,26 +1,70 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #faf8f5;
+  --card: #ffffff;
+  --line: #f0ece6;
+  --ink: #171717;
+  --muted: #6b6760;
+  --chip: #f0ece6;
+  --idle: #6b6760;
+  --sand: #ede4d3;
+  --sky: #d9e3ee;
+  --sage: #dce5d3;
+  --blush: #f2ddd6;
+  --lilac: #e4def0;
+  --stage: #faf8f5;
+  --warn: #8c3a2f;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-chip: var(--chip);
+  --color-idle: var(--idle);
+  --color-sand: var(--sand);
+  --color-sky: var(--sky);
+  --color-sage: var(--sage);
+  --color-blush: var(--blush);
+  --color-lilac: var(--lilac);
+  --color-stage: var(--stage);
+  --color-warn: var(--warn);
+  --shadow-float: 0 16px 40px -20px rgb(23 23 23 / 0.18);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--stage);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--stage);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+.phone-scroll {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.phone-scroll::-webkit-scrollbar {
+  display: none;
 }

@@ -1,0 +1,749 @@
+import type { MissingPiece, StyledOutfit } from "@/lib/outfits";
+import { CATEGORIES, type ClothingCategory } from "@/lib/types";
+
+export type StylePiece = {
+  id: string;
+  name: string;
+  category: ClothingCategory;
+  colors: string[];
+  style: string;
+  formality: string;
+};
+
+type Formality = "athletic" | "casual" | "smart" | "dressy";
+
+const OCCASION_LEVELS: Record<string, Formality[]> = {
+  Class: ["casual", "smart"],
+  Work: ["smart", "dressy"],
+  "Date night": ["smart", "dressy"],
+  Party: ["smart", "dressy"],
+  Gym: ["athletic", "casual"],
+  Weekend: ["casual", "smart"],
+};
+
+const NEUTRALS: Record<string, string> = {
+  grey: "gray",
+  charcoal: "gray",
+  ivory: "cream",
+  ecru: "cream",
+  offwhite: "cream",
+  "off white": "cream",
+  tan: "beige",
+  camel: "beige",
+  khaki: "beige",
+  taupe: "beige",
+  stone: "beige",
+  sand: "beige",
+  nude: "beige",
+};
+
+const LOUD_COLORS = new Set([
+  "red",
+  "orange",
+  "yellow",
+  "pink",
+  "purple",
+  "fuchsia",
+  "magenta",
+  "gold",
+  "silver",
+  "emerald",
+  "cobalt",
+  "burgundy",
+  "maroon",
+  "turquoise",
+  "lime",
+  "coral",
+  "rust",
+]);
+
+const STATEMENT_PATTERN =
+  /statement|bold|print|floral|stripe|striped|sequin|metallic|graphic|embroider|polka|leopard|animal|fringe|pleated|satin|leather|velvet|color-?block|patterned|paisley|plaid|checkered|gingham/;
+
+const LAYER_PATTERN =
+  /cardigan|overcoat|\bcoat\b|jacket|blazer|hoodie|overshirt|shacket|trench|parka|puffer|bomber|sweater/;
+
+const FALLBACK_NAMES: Record<string, string[]> = {
+  Class: ["Campus day", "Lecture ease", "After class"],
+  Work: ["Office hours", "Desk day", "Meeting line"],
+  "Date night": ["Dinner plan", "Evening ease", "Low light"],
+  Party: ["Night out", "Late line", "Door to dance"],
+  Gym: ["Warm up", "The session", "Cool down"],
+  Weekend: ["Weekend ease", "Slow morning", "Errand run"],
+};
+
+export type StylePlan =
+  | { ok: true; outfits: StyledOutfit[]; exhausted: boolean }
+  | { ok: false; error: string };
+
+export function outfitKey(ids: string[]) {
+  return [...new Set(ids)].sort().join("|");
+}
+
+export function lookSignature(ids: string[], searchQuery: string) {
+  return `${outfitKey(ids)}|${searchQuery}`;
+}
+
+export function outfitCoreKey(
+  ids: string[],
+  closet: { id: string; category: string }[],
+) {
+  const categories = new Map(closet.map((piece) => [piece.id, piece.category]));
+  return [...new Set(ids)]
+    .filter((id) => {
+      const category = categories.get(id);
+      return (
+        category === "Tops" ||
+        category === "Bottoms" ||
+        category === "Dresses" ||
+        category === "Outerwear"
+      );
+    })
+    .sort()
+    .join("|");
+}
+
+export function readCloset(value: unknown): StylePiece[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const record = item as Record<string, unknown>;
+    if (typeof record.id !== "string" || typeof record.name !== "string") return [];
+    if (!isCategory(record.category)) return [];
+    const colors = Array.isArray(record.colors)
+      ? record.colors.filter((color): color is string => typeof color === "string")
+      : [];
+    return [
+      {
+        id: record.id,
+        name: record.name,
+        category: record.category,
+        colors,
+        style: typeof record.style === "string" ? record.style : "",
+        formality: typeof record.formality === "string" ? record.formality : "",
+      },
+    ];
+  });
+}
+
+export function planOutfits({
+  closet,
+  focusId,
+  occasion,
+  weather,
+  exclude,
+}: {
+  closet: StylePiece[];
+  focusId: string;
+  occasion: string;
+  weather: string;
+  exclude: string[];
+}): StylePlan {
+  const focus = closet.find((piece) => piece.id === focusId);
+  if (!focus) {
+    return { ok: false, error: "Choose a piece from your closet to style." };
+  }
+
+  const formality = formalityLevel(focus.formality);
+  const stretch =
+    formality !== "unknown" && !levelsFor(occasion).includes(formality);
+
+  if (weather === "Hot" && isLayer(focus)) {
+    return {
+      ok: false,
+      error: `${focus.name} is a layer, and hot weather doesn't call for one.`,
+    };
+  }
+
+  if (uniqueColors([focus]).length > 3) {
+    return {
+      ok: false,
+      error: `${focus.name} already uses more than three colors, so it can't anchor a look.`,
+    };
+  }
+
+  const others = closet.filter(
+    (piece) => piece.id !== focus.id && formalityAllows(piece, occasion),
+  );
+  const blocked = new Set(exclude);
+  let valid = rankOutfits(fillLooks(focus, others, weather, true), weather);
+  if (valid.length === 0) {
+    valid = rankOutfits(fillLooks(focus, others, weather, false), weather);
+  }
+  const fresh = valid.filter((combo) => {
+    const ids = combo.map((piece) => piece.id);
+    return !blocked.has(outfitKey(ids)) && !blocked.has(coreKey(combo));
+  });
+
+  if (valid.length === 0) {
+    return {
+      ok: false,
+      error: "Your closet can't build that look without breaking a styling rule.",
+    };
+  }
+  if (fresh.length === 0) {
+    return { ok: true, outfits: [], exhausted: true };
+  }
+
+  const outfits = styleLooks(
+    pickDiverse(fresh, 3),
+    focus,
+    occasion,
+    weather,
+    stretch,
+    blocked,
+  );
+  if (outfits.length === 0) {
+    return { ok: true, outfits: [], exhausted: true };
+  }
+  return { ok: true, exhausted: false, outfits };
+}
+
+export function outfitFollowsRules(
+  outfit: StylePiece[],
+  closet: StylePiece[],
+  focusId: string,
+  occasion: string,
+  weather: string,
+): boolean {
+  if (!outfit.some((piece) => piece.id === focusId)) return false;
+  const known = new Set(closet.map((piece) => piece.id));
+  if (outfit.some((piece) => !known.has(piece.id))) return false;
+  if (new Set(outfit.map((piece) => piece.id)).size !== outfit.length) return false;
+  if (outfit.some((piece) => !formalityAllows(piece, occasion))) return false;
+  if (uniqueColors(outfit).length > 3) return false;
+  if (outfit.filter(isStatement).length > 1) return false;
+  if (patternClashes(outfit)) return false;
+  if (weather === "Hot" && outfit.some(isLayer)) return false;
+
+  const allowed = closet.filter((piece) => formalityAllows(piece, occasion));
+  if (
+    weather === "Cold" &&
+    allowed.some(isLayer) &&
+    !outfit.some(isLayer)
+  ) {
+    return false;
+  }
+  if (
+    weather === "Rainy" &&
+    allowed.some((piece) => piece.category === "Outerwear") &&
+    !outfit.some((piece) => piece.category === "Outerwear")
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function applyStylistCopy(planned: StyledOutfit[], value: unknown): StyledOutfit[] {
+  const copies = readCopy(value);
+  const used = new Set<string>();
+  return planned.map((outfit, index) => {
+    const copy = copies[index];
+    return {
+      ...outfit,
+      name: claimName(copy?.name || outfit.name, used),
+      styling_note: outfit.styling_note,
+    };
+  });
+}
+
+function fillLooks(
+  focus: StylePiece,
+  others: StylePiece[],
+  weather: string,
+  complete: boolean,
+) {
+  const tops = others.filter((piece) => piece.category === "Tops" && !isLayer(piece));
+  const bottoms = others.filter((piece) => piece.category === "Bottoms");
+  const dresses = others.filter((piece) => piece.category === "Dresses");
+  const shoes = others.filter((piece) => piece.category === "Shoes");
+  const accessories = others.filter((piece) => piece.category === "Accessories");
+  const seed = seedChoice(focus);
+
+  let bases: Choice[];
+  if (seed.dress) bases = [seed];
+  else if (seed.top) bases = pair(seed, "bottom", bottoms, complete);
+  else if (seed.bottom) bases = pair(seed, "top", tops, complete);
+  else bases = underTheLayer(seed, tops, bottoms, dresses, complete);
+
+  const layered = addLayer(bases, focus, others, weather);
+  const withShoes = seed.shoes ? layered : addOptional(layered, "shoes", shoes);
+  const withAccessories = seed.accessory
+    ? withShoes
+    : addOptional(withShoes, "accessory", accessories);
+
+  const byKey = new Map<string, StylePiece[]>();
+  for (const choice of withAccessories) {
+    const items = choiceItems(choice, focus);
+    if (!followsPalette(items, focus, others, weather)) continue;
+    const key = outfitKey(items.map((piece) => piece.id));
+    if (!byKey.has(key)) byKey.set(key, items);
+  }
+  return [...byKey.values()];
+}
+
+function followsPalette(
+  items: StylePiece[],
+  focus: StylePiece,
+  others: StylePiece[],
+  weather: string,
+) {
+  if (!items.some((piece) => piece.id === focus.id)) return false;
+  if (uniqueColors(items).length > 3) return false;
+  if (items.filter(isStatement).length > 1) return false;
+  if (patternClashes(items)) return false;
+  if (weather === "Hot" && items.some(isLayer)) return false;
+  const closet = [focus, ...others];
+  if (weather === "Cold" && closet.some(isLayer) && !items.some(isLayer)) return false;
+  if (
+    weather === "Rainy" &&
+    closet.some((piece) => piece.category === "Outerwear") &&
+    !items.some((piece) => piece.category === "Outerwear")
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function rankOutfits(combos: StylePiece[][], weather: string) {
+  return [...combos].sort((a, b) => {
+    const score = scoreOutfit(b, weather) - scoreOutfit(a, weather);
+    if (score !== 0) return score;
+    if (a.length !== b.length) return a.length - b.length;
+    return outfitKey(a.map((piece) => piece.id)).localeCompare(
+      outfitKey(b.map((piece) => piece.id)),
+    );
+  });
+}
+
+function pickDiverse(combos: StylePiece[][], limit: number) {
+  const picked: StylePiece[][] = [];
+  const usedCores = new Set<string>();
+  for (const combo of combos) {
+    const core = coreKey(combo);
+    if (usedCores.has(core)) continue;
+    usedCores.add(core);
+    picked.push(combo);
+    if (picked.length === limit) break;
+  }
+  return picked;
+}
+
+function styleLooks(
+  combos: StylePiece[][],
+  focus: StylePiece,
+  occasion: string,
+  weather: string,
+  stretch: boolean,
+  blocked: Set<string>,
+) {
+  const seeds = combos.length > 0 ? combos : [[focus]];
+  const outfits: StyledOutfit[] = [];
+  const usedQueries = new Set<string>();
+
+  function take(combo: StylePiece[], limit: number) {
+    const gaps = shoppingGaps(combo, focus, occasion, weather, stretch);
+    let added = 0;
+    for (const gap of gaps) {
+      if (added === limit || outfits.length === 3) return outfits.length === 3;
+      const signature = lookSignature(
+        combo.map((piece) => piece.id),
+        gap.search_query,
+      );
+      if (blocked.has(signature) || usedQueries.has(gap.search_query)) continue;
+      usedQueries.add(gap.search_query);
+      outfits.push(
+        describeOutfit(combo, focus, occasion, weather, outfits.length, gap, stretch),
+      );
+      added += 1;
+    }
+    return outfits.length === 3;
+  }
+
+  if (seeds.length >= 3) {
+    for (const combo of seeds) {
+      if (take(combo, 1)) return outfits;
+    }
+  }
+  for (const combo of seeds) {
+    if (take(combo, 3)) return outfits;
+  }
+
+  return outfits;
+}
+
+function describeOutfit(
+  items: StylePiece[],
+  focus: StylePiece,
+  occasion: string,
+  weather: string,
+  index: number,
+  missing: MissingPiece,
+  stretch: boolean,
+): StyledOutfit {
+  const names = FALLBACK_NAMES[occasion] ?? FALLBACK_NAMES.Weekend;
+  return {
+    name: names[index] ?? names[0],
+    reason: whyItWorks(items, focus, occasion, weather, missing, stretch),
+    styling_note: howToWear(focus, missing),
+    item_ids: items.map((piece) => piece.id),
+    missing_piece: missing,
+  };
+}
+
+function whyItWorks(
+  items: StylePiece[],
+  focus: StylePiece,
+  occasion: string,
+  weather: string,
+  missing: MissingPiece,
+  stretch: boolean,
+) {
+  const colors = uniqueColors(items);
+  const layer = items.find(isLayer);
+  const colorText =
+    colors.length <= 1
+      ? `${colors[0] ?? focus.name} stays easy to match.`
+      : `${listColors(colors)} stay inside three colors.`;
+  const fitText = stretch
+    ? `${focus.name} is too relaxed for ${occasion.toLowerCase()}. The ${missing.item_name.toLowerCase()} finishes it.`
+    : `It fits ${occasion.toLowerCase()}.`;
+  let weatherText = "";
+  if (weather === "Cold" && layer) weatherText = ` The ${layer.name.toLowerCase()} is the cold layer.`;
+  else if (weather === "Hot") weatherText = " It's hot, so nothing heavy goes on top.";
+  else if (weather === "Rainy" && layer) weatherText = ` The ${layer.name.toLowerCase()} covers the rain.`;
+  return `${colorText} ${fitText}${weatherText}`.trim();
+}
+
+function howToWear(focus: StylePiece, missing: MissingPiece) {
+  const piece = focus.name.toLowerCase();
+  const buy = missing.item_name.toLowerCase();
+  const separate = focus.category === "Bottoms" || focus.category === "Dresses";
+  if (separate && /blazer|coat|jacket|shirt|raincoat|overshirt|cardigan/.test(buy)) {
+    return `Wear the ${buy} over a plain top with the ${piece}.`;
+  }
+  if (separate) {
+    return `Wear the ${piece} with the ${buy}.`;
+  }
+  if (/jean|trouser|legging|short|skirt/.test(buy)) {
+    return `Half-tuck the ${piece} into the ${buy}.`;
+  }
+  if (/sneaker|loafer|heel|trainer|shoe|boot/.test(buy)) {
+    return `Leave the ${piece} untucked and finish with the ${buy}.`;
+  }
+  if (/blazer|coat|jacket|shirt|raincoat|overshirt|cardigan/.test(buy)) {
+    return `Wear the ${buy} open over the ${piece} so the neckline still shows.`;
+  }
+  return `Wear the ${piece} with the ${buy} and keep the rest of the outfit quiet.`;
+}
+
+function patternClashes(items: StylePiece[]) {
+  const text = (piece: StylePiece) => `${piece.name} ${piece.style}`.toLowerCase();
+  const patternedTop = items.some(
+    (piece) => piece.category === "Tops" && STATEMENT_PATTERN.test(text(piece)),
+  );
+  const skirt = items.some(
+    (piece) => piece.category === "Bottoms" && /\bskirt\b/.test(text(piece)),
+  );
+  return patternedTop && skirt;
+}
+
+function shoppingGaps(
+  items: StylePiece[],
+  focus: StylePiece,
+  occasion: string,
+  weather: string,
+  stretch: boolean,
+): MissingPiece[] {
+  const categories = new Set(items.map((piece) => piece.category));
+  const dressed = occasion === "Work" || occasion === "Date night" || occasion === "Party";
+  const gaps: MissingPiece[] = [];
+
+  const add = (piece: MissingPiece) => {
+    if (gaps.some((gap) => gap.search_query === piece.search_query)) return;
+    gaps.push(piece);
+  };
+
+  if (stretch && occasion === "Gym") {
+    add(buy("Running sneakers", "They pull this toward the gym.", "running sneakers women"));
+  } else if (stretch && (occasion === "Party" || occasion === "Date night")) {
+    add(buy("Black blazer", `${focus.name} needs a sharper layer for ${occasion.toLowerCase()}.`, "black blazer women"));
+  } else if (stretch) {
+    add(buy("Tailored trousers", `${focus.name} reads too relaxed for ${occasion.toLowerCase()} until these are added.`, "tailored trousers women"));
+  }
+
+  if (weather === "Rainy" && !items.some((piece) => piece.category === "Outerwear")) {
+    add(buy("Light raincoat", "Nothing you own covers this in the rain.", "light raincoat women"));
+  } else if (weather === "Cold" && !items.some(isLayer)) {
+    add(buy("Wool coat", "Nothing you own layers over this in the cold.", "wool coat women"));
+  }
+
+  if (!categories.has("Bottoms") && !categories.has("Dresses")) {
+    if (occasion === "Gym") {
+      add(buy("Black leggings", `They turn the ${focus.name.toLowerCase()} into a gym outfit.`, "black leggings women"));
+    } else if (dressed) {
+      add(buy("Tailored trousers", `They dress up the ${focus.name.toLowerCase()}.`, "tailored trousers women"));
+    } else {
+      add(buy("Straight jeans", `They are the bottom that belongs with the ${focus.name.toLowerCase()}.`, "straight leg jeans women"));
+    }
+  }
+
+  if (!categories.has("Tops") && !categories.has("Dresses")) {
+    add(
+      dressed
+        ? buy("Silk blouse", `It gives the ${focus.name.toLowerCase()} a top.`, "silk blouse women")
+        : buy("White tee", `It gives the ${focus.name.toLowerCase()} a simple top.`, "white cotton t-shirt women"),
+    );
+  }
+
+  if (!categories.has("Shoes")) {
+    if (occasion === "Gym") {
+      add(buy("Running sneakers", "They finish the workout outfit.", "running sneakers women"));
+    } else if (dressed) {
+      add(buy("Black loafers", "They finish a dressed look.", "black loafers women"));
+    } else {
+      add(buy("White sneakers", "They keep the outfit easy.", "white leather sneakers women"));
+    }
+  }
+
+  if (weather !== "Hot" && !items.some(isLayer)) {
+    add(
+      dressed
+        ? buy("Black blazer", "It sharpens the outfit without hiding it.", "black blazer women")
+        : buy("Light overshirt", "Wear it open when the air is cool.", "light overshirt women"),
+    );
+  }
+
+  if (!categories.has("Accessories")) {
+    add(buy("Leather bag", "One bag finishes the outfit.", "small leather shoulder bag women"));
+  }
+
+  add(buy("White sneakers", "A clean shoe makes the outfit look finished.", "white leather sneakers women"));
+  add(buy("Black belt", "A belt marks the waist.", "black leather belt women"));
+  add(buy("Gold hoops", "Small earrings are the last detail.", "gold hoop earrings women"));
+  return gaps;
+}
+
+function buy(item_name: string, why_it_matches: string, search_query: string): MissingPiece {
+  return { item_name, why_it_matches, search_query };
+}
+
+function listColors(colors: string[]) {
+  if (colors.length === 2) return `${colors[0]} and ${colors[1]}`;
+  return `${colors.slice(0, -1).join(", ")}, and ${colors[colors.length - 1]}`;
+}
+
+function scoreOutfit(items: StylePiece[], weather: string) {
+  const categories = new Set(items.map((piece) => piece.category));
+  let score = 0;
+  if (categories.has("Tops") || categories.has("Dresses")) score += 4;
+  if (categories.has("Bottoms") || categories.has("Dresses")) score += 4;
+  if (categories.has("Shoes")) score += 2;
+  if (items.some(isStatement)) score += 2;
+  const colors = uniqueColors(items).length;
+  if (colors >= 2 && colors <= 3) score += 2;
+  if ((weather === "Cold" || weather === "Rainy") && items.some(isLayer)) score += 4;
+  if (weather === "Hot" && !items.some(isLayer)) score += 2;
+  if (weather === "Mild" && !categories.has("Outerwear")) score += 1;
+  if (items.filter(isLayer).length > 1) score -= 3;
+  return score;
+}
+
+function coreKey(items: StylePiece[]) {
+  return items
+    .filter((piece) =>
+      piece.category === "Tops" ||
+      piece.category === "Bottoms" ||
+      piece.category === "Dresses" ||
+      piece.category === "Outerwear",
+    )
+    .map((piece) => piece.id)
+    .sort()
+    .join("|");
+}
+
+type Choice = {
+  top?: StylePiece;
+  bottom?: StylePiece;
+  dress?: StylePiece;
+  layer?: StylePiece;
+  shoes?: StylePiece;
+  accessory?: StylePiece;
+};
+
+function seedChoice(focus: StylePiece): Choice {
+  if (focus.category === "Dresses") return { dress: focus };
+  if (focus.category === "Bottoms") return { bottom: focus };
+  if (focus.category === "Outerwear") return { layer: focus };
+  if (focus.category === "Shoes") return { shoes: focus };
+  if (focus.category === "Accessories") return { accessory: focus };
+  if (isLayer(focus)) return { layer: focus };
+  return { top: focus };
+}
+
+function pair(
+  seed: Choice,
+  slot: "top" | "bottom",
+  pieces: StylePiece[],
+  complete: boolean,
+): Choice[] {
+  if (pieces.length === 0) return [seed];
+  const paired = pieces.map((piece) => ({ ...seed, [slot]: piece }));
+  return complete ? paired : [seed, ...paired];
+}
+
+function underTheLayer(
+  seed: Choice,
+  tops: StylePiece[],
+  bottoms: StylePiece[],
+  dresses: StylePiece[],
+  complete: boolean,
+) {
+  const bottomOptions = bottoms.length ? bottoms : [undefined];
+  const separates =
+    tops.length === 0
+      ? pair(seed, "bottom", bottoms, complete)
+      : tops.flatMap((top) =>
+          bottomOptions.map((bottom) => ({
+            ...seed,
+            top,
+            bottom,
+          })),
+        );
+  const dressLooks = dresses.map((dress) => ({ ...seed, dress }));
+  const looks = [...separates, ...dressLooks];
+  if (!complete) looks.unshift(seed);
+  return looks.length > 0 ? looks : [seed];
+}
+
+function addLayer(
+  bases: Choice[],
+  focus: StylePiece,
+  others: StylePiece[],
+  weather: string,
+) {
+  if (weather === "Hot" || isLayer(focus)) return bases;
+  const outers = others.filter((piece) => piece.category === "Outerwear");
+  const layerTops = others.filter((piece) => piece.category === "Tops" && isLayer(piece));
+  if (weather === "Mild") {
+    return addOptional(bases, "layer", [...outers, ...layerTops]);
+  }
+  const required = weather === "Rainy" && outers.length > 0 ? outers : [...outers, ...layerTops];
+  if (required.length === 0) return bases;
+  return bases.flatMap((base) => required.map((layer) => ({ ...base, layer })));
+}
+
+function addOptional(bases: Choice[], slot: "shoes" | "accessory" | "layer", pieces: StylePiece[]) {
+  if (pieces.length === 0) return bases;
+  return [
+    ...bases,
+    ...bases.flatMap((base) => pieces.map((piece) => ({ ...base, [slot]: piece }))),
+  ];
+}
+
+function choiceItems(choice: Choice, focus: StylePiece) {
+  const map = new Map<string, StylePiece>();
+  for (const piece of [
+    focus,
+    choice.top,
+    choice.bottom,
+    choice.dress,
+    choice.layer,
+    choice.shoes,
+    choice.accessory,
+  ]) {
+    if (piece) map.set(piece.id, piece);
+  }
+  return [...map.values()];
+}
+
+function formalityAllows(piece: StylePiece, occasion: string) {
+  const level = formalityLevel(piece.formality);
+  if (level === "unknown") return true;
+  return levelsFor(occasion).includes(level);
+}
+
+function levelsFor(occasion: string): Formality[] {
+  return OCCASION_LEVELS[occasion] ?? ["casual", "smart"];
+}
+
+function formalityLevel(text: string): Formality | "unknown" {
+  const value = text.toLowerCase();
+  if (/\b(gym|athletic|sport|workout|running)\b/.test(value)) return "athletic";
+  if (/\binformal\b/.test(value)) return "casual";
+  if (/\b(black tie|cocktail|evening|dressy|formal|party|going out|night out)\b/.test(value)) {
+    return "dressy";
+  }
+  if (/\b(work|office|business|tailored|smart)\b/.test(value)) return "smart";
+  if (/\b(casual|weekend|relaxed|everyday|off-duty|off duty)\b/.test(value)) return "casual";
+  return "unknown";
+}
+
+export function isLayer(piece: StylePiece) {
+  if (piece.category === "Outerwear") return true;
+  return piece.category === "Tops" && LAYER_PATTERN.test(`${piece.name} ${piece.style}`.toLowerCase());
+}
+
+export function isStatement(piece: StylePiece) {
+  const text = `${piece.name} ${piece.style}`.toLowerCase();
+  if (STATEMENT_PATTERN.test(text)) return true;
+  return piece.colors.some((color) => {
+    const normalized = normalizeColor(color);
+    return normalized ? LOUD_COLORS.has(normalized) : false;
+  });
+}
+
+export function uniqueColors(pieces: StylePiece[]) {
+  const colors = new Set<string>();
+  for (const piece of pieces) {
+    for (const color of piece.colors) {
+      const normalized = normalizeColor(color);
+      if (normalized) colors.add(normalized);
+    }
+  }
+  return [...colors];
+}
+
+function normalizeColor(raw: string) {
+  let phrase = raw
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!phrase) return null;
+  phrase = phrase.replace(/^(light|dark|pale|deep|soft|bright|dusty|washed|heather)\s+/, "");
+  if (NEUTRALS[phrase]) return NEUTRALS[phrase];
+  if (phrase.startsWith("navy")) return "navy";
+  const last = phrase.split(" ").at(-1) ?? phrase;
+  return NEUTRALS[last] ?? last;
+}
+
+function claimName(name: string, used: Set<string>) {
+  const cleaned = name.trim().replace(/\s+/g, " ").slice(0, 40);
+  const base = cleaned || "New look";
+  if (!used.has(base.toLowerCase())) {
+    used.add(base.toLowerCase());
+    return base;
+  }
+  const spare = `${base} two`.slice(0, 40);
+  used.add(spare.toLowerCase());
+  return spare;
+}
+
+function readCopy(value: unknown) {
+  if (!value || typeof value !== "object") return [];
+  const outfits = (value as { outfits?: unknown }).outfits;
+  if (!Array.isArray(outfits)) return [];
+  return outfits.map((entry) => {
+    if (!entry || typeof entry !== "object") return {};
+    const record = entry as Record<string, unknown>;
+    return {
+      name: typeof record.name === "string" ? record.name : "",
+      styling_note: typeof record.styling_note === "string" ? record.styling_note : "",
+    };
+  });
+}
+
+function isCategory(value: unknown): value is ClothingCategory {
+  return typeof value === "string" && (CATEGORIES as readonly string[]).includes(value);
+}
