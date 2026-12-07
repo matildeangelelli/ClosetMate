@@ -47,18 +47,43 @@ export function useWelcomeDismissed() {
   return useSyncExternalStore(subscribeDismissed, isWelcomeDismissed, () => false);
 }
 
+function WelcomeActions() {
+  return (
+    <div className="mt-4 flex gap-2">
+      <Link
+        href="/outfits"
+        className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-ink px-3 text-sm font-medium text-card"
+      >
+        Style me
+      </Link>
+      <Link
+        href="/rate"
+        className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-line bg-card px-3 text-center text-sm font-medium leading-tight text-ink"
+      >
+        Rate my outfit
+      </Link>
+    </div>
+  );
+}
+
+function DismissWelcome() {
+  return (
+    <button
+      type="button"
+      onClick={dismissWelcome}
+      aria-label="Dismiss welcome"
+      className="absolute top-1 right-1 flex h-11 w-11 items-center justify-center rounded-full text-ink"
+    >
+      <X size={18} strokeWidth={1.75} aria-hidden="true" />
+    </button>
+  );
+}
+
 export function ClosetWelcome({ compact = false }: { compact?: boolean }) {
   if (compact) {
     return (
       <section className="relative mt-6 rounded-3xl border border-line bg-sand px-4 py-4 pr-12">
-        <button
-          type="button"
-          onClick={dismissWelcome}
-          aria-label="Dismiss welcome"
-          className="absolute top-1 right-1 flex h-11 w-11 items-center justify-center rounded-full text-ink"
-        >
-          <X size={18} strokeWidth={1.75} aria-hidden="true" />
-        </button>
+        <DismissWelcome />
         <h2 className="font-display text-xl font-semibold leading-tight tracking-[-0.02em] text-ink">
           Your closet, styled by AI
         </h2>
@@ -66,18 +91,14 @@ export function ClosetWelcome({ compact = false }: { compact?: boolean }) {
           Snap your clothes, get outfits from what you already own, and find the one piece
           that completes the look.
         </p>
-        <Link
-          href="/outfits"
-          className="mt-4 inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-card"
-        >
-          Style me
-        </Link>
+        <WelcomeActions />
       </section>
     );
   }
 
   return (
-    <section className="mt-6 rounded-3xl border border-line bg-sand px-4 py-5">
+    <section className="relative mt-6 rounded-3xl border border-line bg-sand px-4 py-5 pr-12">
+      <DismissWelcome />
       <h2 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">
         Your closet, styled by AI
       </h2>
@@ -100,12 +121,7 @@ export function ClosetWelcome({ compact = false }: { compact?: boolean }) {
           );
         })}
       </ol>
-      <Link
-        href="/outfits"
-        className="mt-5 flex min-h-12 items-center justify-center rounded-full bg-ink px-5 text-sm font-medium text-card"
-      >
-        Style me
-      </Link>
+      <WelcomeActions />
     </section>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
-import { Heart, Shirt } from "lucide-react";
+import { Heart, Shuffle, Shirt } from "lucide-react";
+import { ClothingPhoto } from "@/components/clothing-photo";
 import { AiWorking } from "@/components/ai-working";
 import { PageHeading } from "@/components/page-heading";
 import { RetryNotice } from "@/components/retry-notice";
@@ -264,12 +265,8 @@ export function OutfitsStudio() {
       />
 
       <div className="mt-8 flex items-center gap-4">
-        <div
-          className={`flex h-20 w-16 items-center justify-center overflow-hidden rounded-2xl ${PASTEL_TILES[0]}`}
-        >
-          {/* User photos are local data URLs. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={focus.imageDataUrl} alt="" className="h-full w-full object-contain p-2" />
+        <div className={`aspect-square h-16 w-16 overflow-hidden rounded-2xl p-2 ${PASTEL_TILES[0]}`}>
+          <ClothingPhoto src={focus.imageDataUrl} alt={focus.name} />
         </div>
         <div>
           <p className="font-display text-xl font-semibold tracking-[-0.02em]">
@@ -305,9 +302,16 @@ export function OutfitsStudio() {
         whileTap={{ scale: 0.98 }}
         disabled={status === "loading"}
         onClick={() => void generate()}
-        className="mt-7 flex min-h-12 w-full items-center justify-center rounded-full bg-ink px-5 text-sm font-medium text-card disabled:opacity-60"
+        className="mt-7 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-card disabled:opacity-60"
       >
-        {status === "loading" ? "Styling…" : "Another way"}
+        {status === "loading" ? (
+          "Styling…"
+        ) : (
+          <>
+            <Shuffle size={16} strokeWidth={1.75} aria-hidden="true" />
+            Show me another look
+          </>
+        )}
       </motion.button>
 
       {error ? <RetryNotice message={error} onRetry={() => void generate()} /> : null}
@@ -337,6 +341,7 @@ export function OutfitsStudio() {
               key={`${outfitKey(outfit.item_ids)}-${outfit.missing_piece?.search_query ?? index}`}
               index={index}
               outfit={outfit}
+              focusId={focus.id}
               items={items}
               tile={PASTEL_TILES[index % PASTEL_TILES.length]}
               saved={saved.some(
@@ -370,7 +375,7 @@ function ChipRow<T extends string>({
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
         {label}
       </p>
-      <div className="phone-scroll mt-2 flex gap-2 overflow-x-auto pb-1">
+      <div className="mt-2 flex flex-wrap gap-2">
         {options.map((option) => {
           const selected = option === value;
           return (
@@ -397,6 +402,7 @@ function ChipRow<T extends string>({
 function OutfitCard({
   index,
   outfit,
+  focusId,
   items,
   tile,
   saved,
@@ -404,59 +410,64 @@ function OutfitCard({
 }: {
   index: number;
   outfit: StyledOutfit;
+  focusId: string;
   items: ClosetItem[];
   tile: string;
   saved: boolean;
   onSave: () => void;
 }) {
-  const owned = useMemo(
-    () =>
-      outfit.item_ids
-        .map((id) => items.find((item) => item.id === id))
-        .filter((item): item is ClosetItem => Boolean(item)),
-    [items, outfit.item_ids],
-  );
-  const buy = outfit.missing_piece ? shopItem(outfit.missing_piece.search_query) : null;
-  const tiles = owned.length + (buy ? 1 : 0);
+  const orderedIds = [
+    ...outfit.item_ids.filter((id) => id === focusId),
+    ...outfit.item_ids.filter((id) => id !== focusId),
+  ];
+  const photos: { key: string; src: string; alt: string; label: string; href?: string }[] =
+    orderedIds.flatMap((id) => {
+      const item = items.find((entry) => entry.id === id);
+      if (!item) return [];
+      return [{ key: item.id, src: item.imageDataUrl, alt: item.name, label: item.name }];
+    });
+  if (outfit.missing_piece) {
+    const buy = shopItem(outfit.missing_piece.search_query);
+    photos.push({
+      key: `buy-${outfit.missing_piece.search_query}`,
+      src: buy.image,
+      alt: outfit.missing_piece.item_name,
+      label: outfit.missing_piece.item_name,
+      href: buy.href,
+    });
+  }
 
   return (
     <Reveal index={index}>
     <article className="overflow-hidden rounded-3xl border border-line bg-card">
-      <div className={`grid gap-2 p-3 ${tiles > 1 ? "grid-cols-2" : "grid-cols-1"} ${tile}`}>
-        {owned.map((item, photoIndex) => (
-          <div
-            key={`${item.id}-${photoIndex}`}
-            className="flex h-56 flex-col items-center justify-center overflow-hidden"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={item.imageDataUrl}
-              alt=""
-              className="h-44 w-full object-contain"
-            />
-            <p className="pb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
-              Yours
-            </p>
-          </div>
-        ))}
-        {buy && outfit.missing_piece ? (
-          <a
-            href={buy.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex h-56 flex-col items-center justify-center overflow-hidden"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={buy.image}
-              alt={outfit.missing_piece.item_name}
-              className="h-44 w-full object-contain"
-            />
-            <p className="pb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-ink">
-              {outfit.missing_piece.item_name}
-            </p>
-          </a>
-        ) : null}
+      <div className="grid grid-cols-2 gap-2 p-3">
+        {photos.map((photo) => {
+          const frame = (
+            <>
+              <div className={`aspect-square p-4 ${tile}`}>
+                <ClothingPhoto src={photo.src} alt={photo.alt} />
+              </div>
+              <p className="px-1 pt-2 text-center text-[11px] font-medium uppercase leading-4 tracking-[0.14em] text-ink">
+                {photo.label}
+              </p>
+            </>
+          );
+          return photo.href ? (
+            <a
+              key={photo.key}
+              href={photo.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-w-0"
+            >
+              {frame}
+            </a>
+          ) : (
+            <div key={photo.key} className="min-w-0">
+              {frame}
+            </div>
+          );
+        })}
       </div>
       <div className="px-5 py-5">
         <div className="flex items-start justify-between gap-3">

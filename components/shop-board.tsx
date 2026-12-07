@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ShoppingBag } from "lucide-react";
+import { ClothingPhoto } from "@/components/clothing-photo";
 import { PageHeading } from "@/components/page-heading";
 import { ScreenSkeleton } from "@/components/screen-skeleton";
 import { StoreLinks } from "@/components/store-links";
@@ -94,10 +95,9 @@ export function ShopBoard() {
                   href={buy.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex h-28 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-sand"
+                  className="h-24 w-24 shrink-0 self-start overflow-hidden rounded-2xl bg-sand p-3"
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={buy.image} alt={row.itemName} className="h-full w-full object-contain p-1" />
+                  <ClothingPhoto src={buy.image} alt={row.itemName} />
                 </a>
                 <div className="min-w-0">
                   <p className="text-xs uppercase tracking-[0.14em] text-muted">

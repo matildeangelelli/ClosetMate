@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Shirt } from "lucide-react";
 import { useAddItem } from "@/components/add-item-provider";
 import { ClosetWelcome, useWelcomeDismissed } from "@/components/closet-welcome";
+import { ClothingPhoto } from "@/components/clothing-photo";
 import { PageHeading } from "@/components/page-heading";
 import { RetryNotice } from "@/components/retry-notice";
 import { Reveal } from "@/components/reveal";
@@ -27,9 +28,6 @@ export function ClosetHome() {
   const openAddItem = useAddItem();
   const [demoError, setDemoError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
-  const focus = items.find((item) => item.category === "Tops") ?? items[0];
-  const demoClosetOpen = items.length > 0 && items.every((item) => item.id.startsWith("demo-"));
-  const ownClothes = items.some((item) => !item.id.startsWith("demo-"));
 
   function removeItem(id: string) {
     setDemoError(null);
@@ -60,23 +58,8 @@ export function ClosetHome() {
   return (
     <main>
       <PageHeading title="My Closet" detail="Pieces you own, ready to wear." />
-      {hydrated && (items.length === 0 || demoClosetOpen) ? <ClosetWelcome /> : null}
-      {hydrated && ownClothes && !welcomeDismissed ? <ClosetWelcome compact /> : null}
-      {hydrated && items.length > 0 ? (
-        <div className="mt-5 flex gap-2">
-          <Link
-            href={focus ? `/outfits?item=${focus.id}` : "/outfits"}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-ink px-4 text-sm font-medium text-card"
-          >
-            Style my clothes
-          </Link>
-          <Link
-            href="/rate"
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-line bg-card px-3 text-center text-sm font-medium leading-tight text-ink"
-          >
-            Rate my outfit
-          </Link>
-        </div>
+      {hydrated && !welcomeDismissed ? (
+        <ClosetWelcome compact={items.length > 0} />
       ) : null}
       {hydrated && items.length > 0 && demoError ? (
         <RetryNotice
@@ -129,15 +112,9 @@ export function ClosetHome() {
               <Reveal index={index + 2}>
                 <article className="overflow-hidden rounded-3xl border border-line bg-card">
                   <div
-                    className={`flex aspect-[3/4] items-center justify-center ${PASTEL_TILES[index % PASTEL_TILES.length]}`}
+                    className={`aspect-square p-4 ${PASTEL_TILES[index % PASTEL_TILES.length]}`}
                   >
-                    {/* User photos are local data URLs. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.imageDataUrl}
-                      alt=""
-                      className="h-full w-full object-contain p-4"
-                    />
+                    <ClothingPhoto src={item.imageDataUrl} alt={item.name} />
                   </div>
                   <div className="px-4 py-4">
                     <h2 className="font-display text-base font-semibold leading-tight tracking-[-0.02em]">
