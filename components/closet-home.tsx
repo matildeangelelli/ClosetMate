@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Shirt } from "lucide-react";
 import { useAddItem } from "@/components/add-item-provider";
-import { ClosetWelcome, useWelcomeDismissed } from "@/components/closet-welcome";
+import { ClosetWelcome } from "@/components/closet-welcome";
 import { ClothingPhoto } from "@/components/clothing-photo";
 import { PageHeading } from "@/components/page-heading";
 import { RetryNotice } from "@/components/retry-notice";
@@ -24,7 +24,6 @@ export function ClosetHome() {
     getClosetServerSnapshot,
   );
   const hydrated = useHydrated();
-  const welcomeDismissed = useWelcomeDismissed();
   const openAddItem = useAddItem();
   const [demoError, setDemoError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
@@ -58,9 +57,7 @@ export function ClosetHome() {
   return (
     <main>
       <PageHeading title="My Closet" detail="Pieces you own, ready to wear." />
-      {hydrated && !welcomeDismissed ? (
-        <ClosetWelcome compact={items.length > 0} />
-      ) : null}
+      {hydrated ? <ClosetWelcome onAdd={openAddItem} /> : null}
       {hydrated && items.length > 0 && demoError ? (
         <RetryNotice
           message={demoError}
