@@ -144,9 +144,9 @@ export function ClosetHome() {
           {visible.map((item, index) => (
             <li key={item.id}>
               <Reveal index={index + 2}>
-                <article className="overflow-hidden rounded-3xl border border-line bg-card">
+                <article className="group surface overflow-hidden rounded-3xl border border-line bg-card">
                   <div
-                    className={`aspect-square p-4 ${PASTEL_TILES[items.findIndex((entry) => entry.id === item.id) % PASTEL_TILES.length]}`}
+                    className={`photo-tile aspect-square p-4 ${PASTEL_TILES[items.findIndex((entry) => entry.id === item.id) % PASTEL_TILES.length]}`}
                   >
                     <ClothingPhoto src={item.imageDataUrl} alt={item.name} />
                   </div>
@@ -240,7 +240,7 @@ function ClosetFilters({
               type="button"
               aria-pressed={selected}
               onClick={() => onCategory(chip)}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-medium ${
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-sm font-medium transition-colors duration-200 ${
                 selected ? "bg-ink text-card" : "border border-chip bg-transparent text-ink"
               }`}
             >

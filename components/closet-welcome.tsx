@@ -31,7 +31,12 @@ const STEPS: {
 
 export function ClosetWelcome({ onAdd }: { onAdd: () => void }) {
   return (
-    <section className="mt-6 rounded-3xl border border-line bg-sand px-4 py-5">
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      className="wash mt-6 rounded-3xl border border-line px-4 py-5 shadow-[0_18px_40px_-28px_rgb(23_23_23/0.45)]"
+    >
       <h2 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">
         Your closet, styled by AI
       </h2>
@@ -40,10 +45,15 @@ export function ClosetWelcome({ onAdd }: { onAdd: () => void }) {
         points you to the one piece that completes the look.
       </p>
       <ul className="mt-4 grid gap-2">
-        {STEPS.map((step) => (
-          <li key={step.title}>
+        {STEPS.map((step, index) => (
+          <motion.li
+            key={step.title}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.12 + index * 0.07, ease: [0.22, 1, 0.36, 1] }}
+          >
             <StepRow step={step} onAdd={onAdd} />
-          </li>
+          </motion.li>
         ))}
       </ul>
       <div className="mt-4 flex gap-2">
@@ -60,7 +70,7 @@ export function ClosetWelcome({ onAdd }: { onAdd: () => void }) {
           Rate my outfit
         </Link>
       </div>
-    </section>
+    </motion.section>
   );
 }
 

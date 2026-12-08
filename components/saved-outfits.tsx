@@ -58,7 +58,7 @@ export function SavedOutfits() {
             return (
               <li key={outfit.id}>
                 <Reveal index={index + 1}>
-                  <article className="rounded-3xl border border-line bg-card px-5 py-5">
+                  <article className="surface rounded-3xl border border-line bg-card px-5 py-5">
                     <h2 className="font-display text-2xl font-semibold leading-none tracking-[-0.02em]">
                       {outfit.name}
                     </h2>

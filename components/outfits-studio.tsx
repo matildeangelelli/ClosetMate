@@ -384,7 +384,7 @@ function ChipRow<T extends string>({
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(option)}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium ${
+              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-colors duration-200 ${
                 selected
                   ? "bg-ink text-card"
                   : "border border-chip bg-transparent text-ink"
@@ -439,12 +439,12 @@ function OutfitCard({
 
   return (
     <Reveal index={index}>
-    <article className="overflow-hidden rounded-3xl border border-line bg-card">
+    <article className="group surface overflow-hidden rounded-3xl border border-line bg-card">
       <div className="grid grid-cols-2 gap-2 p-3">
         {photos.map((photo) => {
           const frame = (
             <>
-              <div className={`aspect-square p-4 ${tile}`}>
+              <div className={`photo-tile aspect-square p-4 ${tile}`}>
                 <ClothingPhoto src={photo.src} alt={photo.alt} />
               </div>
               <p className="px-1 pt-2 text-center text-[11px] font-medium uppercase leading-4 tracking-[0.14em] text-ink">

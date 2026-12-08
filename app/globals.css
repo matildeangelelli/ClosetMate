@@ -68,3 +68,59 @@ button:disabled {
 .phone-scroll::-webkit-scrollbar {
   display: none;
 }
+
+.surface {
+  box-shadow: 0 16px 36px -24px rgb(23 23 23 / 0.45);
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.4s ease;
+}
+
+.wash {
+  background-color: var(--sand);
+  background-image:
+    radial-gradient(90% 70% at 100% 0%, var(--blush) 0%, transparent 58%),
+    radial-gradient(80% 60% at 0% 100%, var(--sky) 0%, transparent 52%);
+  background-size: 160% 160%, 160% 160%;
+  animation: wash 14s ease-in-out infinite alternate;
+}
+
+.photo-tile {
+  overflow: hidden;
+}
+
+.photo-tile img {
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .surface:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 22px 44px -22px rgb(23 23 23 / 0.38);
+  }
+
+  .group:hover .photo-tile img {
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wash {
+    animation: none;
+  }
+
+  .surface,
+  .photo-tile img {
+    transition: none;
+  }
+}
+
+@keyframes wash {
+  from {
+    background-position: 0% 0%, 100% 100%;
+  }
+
+  to {
+    background-position: 100% 30%, 0% 70%;
+  }
+}

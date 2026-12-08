@@ -89,7 +89,7 @@ export function ShopBoard() {
           {rows.map((row) => {
             const buy = shopItem(row.query);
             return (
-            <li key={row.id} className="rounded-3xl border border-line bg-card p-4">
+            <li key={row.id} className="surface rounded-3xl border border-line bg-card p-4">
               <div className="flex gap-4">
                 <a
                   href={buy.href}
