@@ -9,6 +9,7 @@ import { Heart, Shuffle } from "lucide-react";
 import { ClothingPhoto } from "@/components/clothing-photo";
 import { FlatLay } from "@/components/flat-lay";
 import { PageHeading } from "@/components/page-heading";
+import { PiecePicker } from "@/components/piece-picker";
 import { RetryNotice } from "@/components/retry-notice";
 import { Reveal } from "@/components/reveal";
 import { ScreenSkeleton } from "@/components/screen-skeleton";
@@ -312,6 +313,8 @@ export function OutfitsStudio() {
           </ul>
         </div>
       </div>
+
+      <PiecePicker items={items} focus={focus} />
 
       <ChipRow
         label="Occasion"
