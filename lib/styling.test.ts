@@ -272,3 +272,28 @@ test("a cold closet with no layer names the coat as missing", () => {
   assert.equal(plan.outfits[0]?.missing_piece?.item_name, "Wool coat");
   assert.deepEqual(plan.outfits[0]?.item_ids.includes("coat"), false);
 });
+
+test("never suggests buying a piece the closet already has", () => {
+  const closet: StylePiece[] = [
+    { id: "tee", name: "White cotton tee", category: "Tops", colors: ["white"], style: "minimal", formality: "casual" },
+    { id: "jeans", name: "Blue jeans", category: "Bottoms", colors: ["blue"], style: "straight", formality: "casual" },
+    { id: "coat", name: "Camel wool coat", category: "Outerwear", colors: ["camel"], style: "wool", formality: "smart casual" },
+    { id: "bag", name: "White shoulder bag", category: "Accessories", colors: ["white"], style: "leather", formality: "casual" },
+    { id: "sneaker", name: "White sneaker", category: "Shoes", colors: ["white"], style: "casual", formality: "weekend" },
+    { id: "overshirt", name: "Light overshirt", category: "Outerwear", colors: ["sage"], style: "relaxed", formality: "casual" },
+  ];
+  for (const occasion of ["Class", "Work", "Date night", "Party", "Gym", "Weekend"]) {
+    for (const weather of ["Hot", "Mild", "Cold", "Rainy"]) {
+      const plan = planOutfits({ closet, focusId: "tee", occasion, weather, exclude: [] });
+      if (!plan.ok) continue;
+      for (const outfit of plan.outfits) {
+        const piece = outfit.missing_piece;
+        if (!piece) continue;
+        assert.ok(
+          !["white leather sneakers women", "straight leg jeans women", "wool coat women", "small leather shoulder bag women", "light overshirt women", "white cotton t-shirt women"].includes(piece.search_query),
+          `${occasion}/${weather} suggested ${piece.item_name}`,
+        );
+      }
+    }
+  }
+});

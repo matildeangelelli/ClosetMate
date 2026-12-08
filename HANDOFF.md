@@ -32,3 +32,14 @@
 - The red Next.js “Issues” badge in the Cursor browser is a hydration warning from `data-cursor-ref`, which that browser adds while it reads the page. It does not appear in a normal refresh in Safari or Chrome.
 - Store sites sometimes block scripted checks. In a real browser, the Zara, H&M, ASOS, Uniqlo, and Google Shopping searches open.
 - One saved look, “Casual Stripes,” was saved during the check. Tap the heart on that outfit to remove it before the demo if you want Saved to start empty.
+
+## December 2026 fixes
+
+- **Complete the look has no photo now.** We have no real product photos, so the wrong picture (a white bag for a denim jacket) is gone. The piece to buy is a compact card: a 72px pastel tile with a Lucide icon for its kind (Shirt for tops, jackets and other clothes, ShoppingBag for bags and accessories, SportShoe for shoes), then the name and the full reason. The outfit cards and the Shop page both use `components/missing-piece-card.tsx`. `lib/shop-items.ts` only returns the store link now.
+- **Phone photos stand upright.** Uploads are decoded with `createImageBitmap(file, { imageOrientation: "from-image" })`, so EXIF rotation is applied before the photo is compressed (`lib/compress-image.ts`). An `<img>` fallback covers browsers without it. The add-item sheet has a **Rotate** button that turns the photo a quarter turn clockwise before saving.
+- **Full reasons.** Reasons and styling notes are no longer cut at 180 characters. Very long text (over 600 characters) is cut at a word, never mid-word.
+- **Heart.** The save heart sits in the outfit header, next to the outfit name, above the photos.
+- **Smaller images.** On Style this, the chosen piece is a 120px photo with its name, category and tags beside it. Outfit pieces are equal square tiles, two per row, at most 160px each.
+- **Bottom padding.** Every page has 140px (plus the safe area) at the bottom, so nothing hides behind the nav.
+- **No suggestions you already own.** Missing pieces come from the styling rules in `lib/styling.ts`, not from OpenAI (the model only names the looks). Each suggestion is checked against the closet's names and categories (`closetHas`). If you already own it, the next suggestion is used, and if the closet covers everything, the look shows with nothing to buy. A test covers this. Because the model never picks the missing piece, there is nothing to ask it again.
+- `npm run lint` and `npm run build` pass. `.env*` is in `.gitignore` and no env file is committed.

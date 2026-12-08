@@ -30,14 +30,18 @@ function asText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim().replace(/\s+/g, " ");
   if (!trimmed) return null;
-  return trimmed.slice(0, max);
+  if (trimmed.length <= max) return trimmed;
+  // Cut long text at a word, never mid-word, and without an ellipsis.
+  const cut = trimmed.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[,;:\s]+$/, "");
 }
 
 function parseMissingPiece(value: unknown): MissingPiece | null {
   if (!value || typeof value !== "object") return null;
   const record = value as Record<string, unknown>;
   const item_name = asText(record.item_name, 60);
-  const why_it_matches = asText(record.why_it_matches, 180);
+  const why_it_matches = asText(record.why_it_matches, 600);
   const search_query = asText(record.search_query, 80);
   if (!item_name || !why_it_matches || !search_query) return null;
   return { item_name, why_it_matches, search_query };
@@ -56,8 +60,8 @@ export function parseOutfits(
     if (!entry || typeof entry !== "object") return [];
     const record = entry as Record<string, unknown>;
     const name = asText(record.name, 40);
-    const reason = asText(record.reason, 240);
-    const styling_note = asText(record.styling_note, 180);
+    const reason = asText(record.reason, 600);
+    const styling_note = asText(record.styling_note, 600);
     if (!name || !reason || !styling_note) return [];
 
     if (!Array.isArray(record.item_ids)) return [];

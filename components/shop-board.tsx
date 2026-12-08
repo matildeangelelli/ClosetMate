@@ -2,7 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ClothingPhoto } from "@/components/clothing-photo";
+import { MissingPieceCard } from "@/components/missing-piece-card";
 import { PageHeading } from "@/components/page-heading";
 import { ScreenSkeleton } from "@/components/screen-skeleton";
 import { StoreLinks } from "@/components/store-links";
@@ -33,7 +33,6 @@ export function ShopBoard() {
       itemName: string;
       why: string;
       query: string;
-      image: string;
     }[] = [];
 
     for (const item of items) {
@@ -55,7 +54,6 @@ export function ShopBoard() {
           itemName: piece.item_name,
           why: piece.why_it_matches,
           query: piece.search_query,
-          image: item.imageDataUrl,
         });
       }
     }
@@ -83,14 +81,14 @@ export function ShopBoard() {
             const buy = shopItem(row.query);
             return (
             <li key={row.id}>
-              <a href={buy.href} target="_blank" rel="noopener noreferrer">
-                <span className={`product-shot block ${PASTEL_TILES[index % PASTEL_TILES.length]}`}>
-                  <ClothingPhoto src={buy.image} alt={row.itemName} />
-                </span>
-              </a>
-              <p className="kicker mt-4">With your {row.owned}</p>
-              <h2 className="item-name mt-2">{row.itemName}</h2>
-              <p className="body-copy mt-1 text-muted">{row.why}</p>
+              <p className="kicker">With your {row.owned}</p>
+              <MissingPieceCard
+                itemName={row.itemName}
+                why={row.why}
+                searchQuery={row.query}
+                href={buy.href}
+                tile={PASTEL_TILES[index % PASTEL_TILES.length]}
+              />
               <StoreLinks query={row.query} />
             </li>
             );
