@@ -20,7 +20,7 @@ ClosetMate should feel like a premium editorial fashion app: warm paper, Fraunce
 
 Product shots rotate sand, sky, sage, blush, and lilac. A garment is centered, `object-contain`, with padding, and the whole photo stays in frame. Shop pictures are full product photos, not cropped lifestyle shots.
 
-An outfit is one large pastel card. The top sits upper-left, the bottom lower-right, shoes along the bottom, and an accessory overlaps a corner.
+An outfit shows each piece in its own pastel tile, with the name under that photo. Tiles sit side by side and do not overlap. The piece to buy stays in Complete the look, next to its own name.
 
 ## Type
 

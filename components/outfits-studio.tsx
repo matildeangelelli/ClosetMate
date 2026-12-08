@@ -352,15 +352,6 @@ export function OutfitsStudio() {
   );
 }
 
-function pieceCategory(name: string): ClosetItem["category"] {
-  const text = name.toLowerCase();
-  if (/legging|jean|trouser|short|skirt/.test(text)) return "Bottoms";
-  if (/sneaker|loafer|heel|shoe|boot/.test(text)) return "Shoes";
-  if (/hoodie|coat|blazer|jacket|overshirt|raincoat/.test(text)) return "Outerwear";
-  if (/bag|hoop|belt|sock|tote/.test(text)) return "Accessories";
-  return "Tops";
-}
-
 function ChipRow<T extends string>({
   label,
   options,
@@ -426,26 +417,11 @@ function OutfitCard({
   });
   const worn = occasion === "Gym" ? owned.filter((item) => wearsToGym(item)) : owned;
   const buy = outfit.missing_piece ? shopItem(outfit.missing_piece.search_query) : null;
-  const suggested: ClosetItem | null =
-    outfit.missing_piece && buy
-      ? {
-          id: `buy-${outfit.missing_piece.search_query}`,
-          name: outfit.missing_piece.item_name,
-          category: pieceCategory(outfit.missing_piece.item_name),
-          colors: [],
-          style: "",
-          season: "All season",
-          formality: "",
-          imageDataUrl: buy.image,
-          createdAt: "",
-        }
-      : null;
-  const laidOut = suggested ? [...worn, suggested] : worn;
 
   return (
     <Reveal index={index}>
       <article>
-        <FlatLay items={laidOut} tile={tile} />
+        <FlatLay items={worn} tile={tile} />
         <div className="mt-8 flex items-start justify-between gap-3">
           <h2 className="outfit-title">{outfit.name}</h2>
           <button
