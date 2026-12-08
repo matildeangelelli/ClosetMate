@@ -13,6 +13,7 @@ import { ScreenSkeleton } from "@/components/screen-skeleton";
 import { saveCloset, getClosetServerSnapshot, getClosetSnapshot, subscribeCloset, useHydrated } from "@/lib/closet-storage";
 import { getSavedSnapshot, saveOutfits } from "@/lib/saved-outfits";
 import { demoCloset } from "@/lib/demo-closet";
+import { pieceNoun } from "@/lib/piece-noun";
 import { friendlyAiError } from "@/lib/friendly-error";
 import { CATEGORIES, PASTEL_TILES, type ClothingCategory } from "@/lib/types";
 
@@ -137,7 +138,7 @@ export function ClosetHome() {
                         href={`/outfits?item=${item.id}`}
                         className="mt-2 flex min-h-11 items-center text-[14px] font-medium"
                       >
-                        {item.category === "Tops" ? "Style this top" : "Style this"}
+                        Style {pieceNoun(item)}
                       </Link>
                       <button
                         type="button"
