@@ -75,10 +75,16 @@ export function OutfitsStudio() {
   const showSource =
     process.env.NODE_ENV !== "production" || searchParams.get("debug") === "1";
   const [source, setSource] = useState<string | null>(null);
+  // With no piece in the link (the Outfits tab), reopen the last piece styled.
+  const lastId = hydrated ? readLastFocus() : null;
   const focus =
     items.find((item) => item.id === requestedId) ??
+    items.find((item) => item.id === lastId) ??
     items.find((item) => item.category === "Tops") ??
     items[0];
+  useEffect(() => {
+    if (focus) rememberFocus(focus.id);
+  }, [focus]);
 
   const [occasion, setOccasion] = useState<Occasion>("Weekend");
   const [weather, setWeather] = useState<Weather>("Mild");
@@ -107,11 +113,7 @@ export function OutfitsStudio() {
     setStatus("idle");
   }
 
-  const title = focus
-    ? focus.category === "Tops"
-      ? "Style this top"
-      : `Style this ${focus.category.toLowerCase().replace(/s$/, "")}`
-    : "Outfits";
+  const title = focus ? `Style ${focusNoun(focus)}` : "Outfits";
 
   async function generate(signal?: AbortSignal) {
     if (!focus || signal?.aborted) return;
@@ -395,6 +397,46 @@ export function OutfitsStudio() {
       ) : null}
     </main>
   );
+}
+
+const LAST_FOCUS_KEY = "closetmate.lastFocus";
+
+function readLastFocus() {
+  try {
+    return localStorage.getItem(LAST_FOCUS_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberFocus(id: string) {
+  try {
+    localStorage.setItem(LAST_FOCUS_KEY, id);
+  } catch {
+    // Storage is full or blocked. The page still works without it.
+  }
+}
+
+// Plural garments read "these", single ones "this".
+const PLURAL_NOUNS = ["jeans", "shorts", "trousers", "pants", "leggings", "joggers", "sneakers", "shoes", "heels", "boots", "sandals", "loafers", "flats", "earrings", "hoops", "sunglasses", "socks"];
+const SINGLE_NOUNS = ["tee", "t-shirt", "shirt", "blouse", "top", "tank", "sweater", "cardigan", "hoodie", "poncho", "jumper", "vest", "jacket", "coat", "blazer", "overshirt", "raincoat", "trench", "parka", "skirt", "short", "jean", "trouser", "legging", "dress", "gown", "jumpsuit", "sneaker", "shoe", "heel", "boot", "sandal", "loafer", "bag", "tote", "purse", "belt", "scarf", "hat", "cap", "necklace", "bracelet", "watch"];
+const CATEGORY_NOUN: Record<string, string> = {
+  Tops: "this top",
+  Bottoms: "this bottom",
+  Dresses: "this dress",
+  Outerwear: "this layer",
+  Shoes: "these shoes",
+  Accessories: "this accessory",
+};
+
+/** "this top", "these jeans", "this coat": named from the piece, else its category. */
+function focusNoun(item: ClosetItem) {
+  const words = item.name.toLowerCase().split(/[^a-z-]+/).filter(Boolean);
+  for (const word of [...words].reverse()) {
+    if (PLURAL_NOUNS.includes(word)) return `these ${word}`;
+    if (SINGLE_NOUNS.includes(word)) return `this ${word}`;
+  }
+  return CATEGORY_NOUN[item.category] ?? "this piece";
 }
 
 function ChipRow<T extends string>({
