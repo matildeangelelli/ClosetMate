@@ -238,18 +238,6 @@ export function outfitFollowsRules(
   return true;
 }
 
-export function applyStylistCopy(planned: StyledOutfit[], value: unknown): StyledOutfit[] {
-  const copies = readCopy(value);
-  const used = new Set<string>();
-  return planned.map((outfit, index) => {
-    const copy = copies[index];
-    return {
-      ...outfit,
-      name: claimName(copy?.name || outfit.name, used),
-      styling_note: outfit.styling_note,
-    };
-  });
-}
 
 function fillLooks(
   focus: StylePiece,
@@ -347,9 +335,13 @@ function styleLooks(
   const usedQueries = new Set<string>();
 
   function take(combo: StylePiece[], limit: number) {
+    const needs = missingCore(combo);
+    if (needs === "both") return false;
     const gaps = shoppingGaps(combo, focus, occasion, weather, stretch).filter(
-      (gap) => !closetHas(closet, gap),
+      (gap) => !closetHas(closet, gap) && (!needs || gapCategory(gap) === needs),
     );
+    // An outfit with no bottom (or no top) is only shown when the piece to buy fills it.
+    if (needs && gaps.length === 0) return false;
     if (gaps.length === 0) {
       // The closet already covers everything this look would need,
       // so it is shown with nothing to buy.
@@ -357,7 +349,7 @@ function styleLooks(
       if (blocked.has(signature) || usedQueries.has(signature)) return false;
       usedQueries.add(signature);
       outfits.push(
-        describeOutfit(combo, focus, occasion, weather, outfits.length, null, stretch),
+        describeOutfit(combo, focus, occasion, weather, outfits.length, null),
       );
       return outfits.length === 3;
     }
@@ -368,10 +360,11 @@ function styleLooks(
         combo.map((piece) => piece.id),
         gap.search_query,
       );
-      if (blocked.has(signature) || usedQueries.has(gap.search_query)) continue;
+      if (blocked.has(signature)) continue;
+      if (!needs && usedQueries.has(gap.search_query)) continue;
       usedQueries.add(gap.search_query);
       outfits.push(
-        describeOutfit(combo, focus, occasion, weather, outfits.length, gap, stretch),
+        describeOutfit(combo, focus, occasion, weather, outfits.length, gap),
       );
       added += 1;
     }
@@ -397,74 +390,87 @@ function describeOutfit(
   weather: string,
   index: number,
   missing: MissingPiece | null,
-  stretch: boolean,
 ): StyledOutfit {
   const names = FALLBACK_NAMES[occasion] ?? FALLBACK_NAMES.Weekend;
+  const ordered = [focus, ...items.filter((piece) => piece.id !== focus.id)];
   return {
     name: names[index] ?? names[0],
-    reason: whyItWorks(items, focus, occasion, weather, missing, stretch),
-    styling_note: howToWear(focus, missing),
-    item_ids: items.map((piece) => piece.id),
+    reason: templateReason(ordered, occasion, weather, missing),
+    styling_note: templateHowToWear(ordered),
+    item_ids: ordered.map((piece) => piece.id),
     missing_piece: missing,
+    source: "template",
   };
 }
 
-function whyItWorks(
+/** "white cotton tee", or "blue floral heel" when the name has no color in it. */
+export function pieceLabel(piece: StylePiece) {
+  const name = piece.name.trim().replace(/\s+/g, " ").toLowerCase();
+  const color = piece.colors.find((entry) => entry.trim());
+  const named = piece.colors.some((entry) => entry && name.includes(entry.trim().toLowerCase()));
+  return !color || named ? name : `${color.trim().toLowerCase()} ${name}`;
+}
+
+function listPieces(labels: string[]) {
+  if (labels.length <= 1) return labels[0] ?? "";
+  if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
+  return `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+}
+
+export function capitalize(text: string) {
+  return text.replace(/^\s*([a-z])/, (_, letter: string) => letter.toUpperCase());
+}
+
+/** Built only from the pieces in the outfit. The piece to buy is named as one to buy. */
+export function templateReason(
   items: StylePiece[],
-  focus: StylePiece,
   occasion: string,
   weather: string,
   missing: MissingPiece | null,
-  stretch: boolean,
 ) {
-  const colors = uniqueColors(items);
-  const layer = items.find(isLayer);
-  if (occasion === "Gym" && !wearsToGym(focus) && missing) {
-    return `${focus.name} isn't gym wear. The ${missing.item_name.toLowerCase()} is.`;
+  const labels = items.map(pieceLabel);
+  const verb = labels.length === 1 ? "works" : "work together";
+  let text = `The ${listPieces(labels)} ${verb} for ${occasion.toLowerCase()} in ${weather.toLowerCase()} weather.`;
+  const covered = new Set(items.map((piece) => piece.category));
+  const incomplete =
+    !covered.has("Dresses") && (!covered.has("Tops") || !covered.has("Bottoms"));
+  if (missing && incomplete) {
+    text += ` Add the ${missing.item_name.toLowerCase()} to buy below to complete it.`;
   }
-  const colorText =
-    colors.length <= 1
-      ? `${colors[0] ?? focus.name} stays easy to match.`
-      : `${listColors(colors)} stay inside three colors.`;
-  const fitText = stretch && missing
-    ? `${focus.name} is too relaxed for ${occasion.toLowerCase()}. The ${missing.item_name.toLowerCase()} finishes it.`
-    : `It fits ${occasion.toLowerCase()}.`;
-  let weatherText = "";
-  if (weather === "Cold" && layer) weatherText = ` The ${layer.name.toLowerCase()} is the cold layer.`;
-  else if (weather === "Hot") weatherText = " It's hot, so nothing heavy goes on top.";
-  else if (weather === "Rainy" && layer) weatherText = ` The ${layer.name.toLowerCase()} covers the rain.`;
-  return `${colorText} ${fitText}${weatherText}`.trim();
+  return capitalize(text);
 }
 
-function howToWear(focus: StylePiece, missing: MissingPiece | null) {
-  const piece = focus.name.toLowerCase();
-  if (!missing) {
-    return `Let the ${piece} lead and keep the rest of the outfit quiet. Everything here is already in your closet.`;
+/** One tip that mentions only pieces in the outfit, never the piece to buy. */
+export function templateHowToWear(items: StylePiece[]) {
+  const find = (category: ClothingCategory) => items.find((piece) => piece.category === category);
+  const dress = find("Dresses");
+  const layer = find("Outerwear") ?? items.find((piece) => piece.category === "Tops" && isLayer(piece));
+  const top = items.find((piece) => piece.category === "Tops" && piece !== layer);
+  const bottom = find("Bottoms");
+  const shoes = find("Shoes");
+  const label = (piece: StylePiece) => pieceLabel(piece);
+
+  let tip: string;
+  if (dress && layer) {
+    tip = `Wear the ${label(layer)} open over the ${label(dress)} so it still shows.`;
+  } else if (dress) {
+    tip = shoes
+      ? `Let the ${label(dress)} lead and keep the ${label(shoes)} simple.`
+      : `Let the ${label(dress)} lead and keep everything else quiet.`;
+  } else if (layer && top) {
+    tip = `Wear the ${label(layer)} open over the ${label(top)} so the neckline still shows.`;
+  } else if (top && bottom) {
+    tip = /legging|short|poncho|knit|sweater|tunic/.test(`${bottom.name} ${top.name}`.toLowerCase())
+      ? `Wear the ${label(top)} loose over the ${label(bottom)}.`
+      : `Half-tuck the ${label(top)} into the ${label(bottom)} to show the waist.`;
+  } else if (top && shoes) {
+    tip = `Leave the ${label(top)} untucked and finish with the ${label(shoes)}.`;
+  } else if (layer && bottom) {
+    tip = `Close the ${label(layer)} and let the ${label(bottom)} show below it.`;
+  } else {
+    tip = `Let the ${label(items[0])} lead and keep the rest of the look simple.`;
   }
-  const buy = missing.item_name.toLowerCase();
-  if (!wearsToGym(focus) && /legging|sneaker|hoodie|sports bra|bike short/.test(buy)) {
-    return `Leave the ${piece} at home. Wear the ${buy} for the gym.`;
-  }
-  const separate = focus.category === "Bottoms" || focus.category === "Dresses";
-  if (separate && /blazer|coat|jacket|shirt|raincoat|overshirt|cardigan/.test(buy)) {
-    return `Wear the ${buy} over a plain top with the ${piece}.`;
-  }
-  if (separate) {
-    return `Wear the ${piece} with the ${buy}.`;
-  }
-  if (/jean|trouser|legging|short|skirt/.test(buy)) {
-    return `Half-tuck the ${piece} into the ${buy}.`;
-  }
-  if (/sneaker|loafer|heel|trainer|shoe|boot/.test(buy)) {
-    return `Leave the ${piece} untucked and finish with the ${buy}.`;
-  }
-  if (/hoodie|sports bra/.test(buy)) {
-    return `Wear the ${buy} with the ${piece} and keep the rest of the outfit for the gym.`;
-  }
-  if (/blazer|coat|jacket|shirt|raincoat|overshirt|cardigan/.test(buy)) {
-    return `Wear the ${buy} open over the ${piece} so the neckline still shows.`;
-  }
-  return `Wear the ${piece} with the ${buy} and keep the rest of the outfit quiet.`;
+  return capitalize(tip);
 }
 
 function patternClashes(items: StylePiece[]) {
@@ -596,7 +602,7 @@ const ALREADY_OWNED: Record<string, Owned> = {
   "black blazer women": { categories: ["Outerwear", "Tops"], match: /blazers?/ },
   "tailored trousers women": { categories: ["Bottoms"], match: /trousers?|slacks|tailored/ },
   "black loafers women": { categories: ["Shoes"], match: /loafers?/ },
-  "light overshirt women": { categories: ["Tops", "Outerwear"], match: /overshirt|shacket/ },
+  "light overshirt women": { categories: ["Outerwear", "Tops"], match: /overshirt|shacket/ },
   "light raincoat women": { categories: ["Outerwear"], match: /rain|trench/ },
   "wool coat women": { categories: ["Outerwear"], match: /\bcoats?\b/ },
   "black leggings women": { categories: ["Bottoms"], match: /leggings?/ },
@@ -606,12 +612,27 @@ const ALREADY_OWNED: Record<string, Owned> = {
   "gold hoop earrings women": { categories: ["Accessories"], match: /hoops?|earrings?/ },
   "running sneakers women": { categories: ["Shoes"], match: /running|trainers?|athletic/ },
   "black sports bra women": { categories: ["Tops"], match: /sports? bra|\bbra\b/ },
-  "zip hoodie women": { categories: ["Tops", "Outerwear"], match: /hoodie/ },
+  "zip hoodie women": { categories: ["Outerwear", "Tops"], match: /hoodie/ },
   "bike shorts women": { categories: ["Bottoms"], match: /bike shorts?|cycling/ },
   "strappy heels women": { categories: ["Shoes"], match: /heels?|stiletto|strappy/ },
   "structured tote bag women": { categories: ["Accessories"], match: /\btotes?\b/ },
   "canvas tote bag women": { categories: ["Accessories"], match: /\btotes?\b/ },
 };
+
+/** Which core piece an outfit lacks: a top, a bottom, both, or none (a dress covers both). */
+export function missingCore(items: StylePiece[]): "Tops" | "Bottoms" | "both" | null {
+  if (items.some((piece) => piece.category === "Dresses")) return null;
+  const top = items.some((piece) => piece.category === "Tops");
+  const bottom = items.some((piece) => piece.category === "Bottoms");
+  if (top && bottom) return null;
+  if (!top && !bottom) return "both";
+  return top ? "Bottoms" : "Tops";
+}
+
+/** The closet category a suggested piece belongs to. */
+export function gapCategory(gap: MissingPiece): ClothingCategory | null {
+  return ALREADY_OWNED[gap.search_query]?.categories[0] ?? null;
+}
 
 /** True when the closet already has the piece a look would tell you to buy. */
 export function closetHas(closet: StylePiece[], gap: MissingPiece) {
@@ -630,10 +651,6 @@ function buy(item_name: string, why_it_matches: string, search_query: string): M
   return { item_name, why_it_matches, search_query };
 }
 
-function listColors(colors: string[]) {
-  if (colors.length === 2) return `${colors[0]} and ${colors[1]}`;
-  return `${colors.slice(0, -1).join(", ")}, and ${colors[colors.length - 1]}`;
-}
 
 function scoreOutfit(items: StylePiece[], weather: string) {
   const categories = new Set(items.map((piece) => piece.category));
@@ -832,31 +849,7 @@ function normalizeColor(raw: string) {
   return NEUTRALS[last] ?? last;
 }
 
-function claimName(name: string, used: Set<string>) {
-  const cleaned = name.trim().replace(/\s+/g, " ").slice(0, 40);
-  const base = cleaned || "New look";
-  if (!used.has(base.toLowerCase())) {
-    used.add(base.toLowerCase());
-    return base;
-  }
-  const spare = `${base} two`.slice(0, 40);
-  used.add(spare.toLowerCase());
-  return spare;
-}
 
-function readCopy(value: unknown) {
-  if (!value || typeof value !== "object") return [];
-  const outfits = (value as { outfits?: unknown }).outfits;
-  if (!Array.isArray(outfits)) return [];
-  return outfits.map((entry) => {
-    if (!entry || typeof entry !== "object") return {};
-    const record = entry as Record<string, unknown>;
-    return {
-      name: typeof record.name === "string" ? record.name : "",
-      styling_note: typeof record.styling_note === "string" ? record.styling_note : "",
-    };
-  });
-}
 
 function isCategory(value: unknown): value is ClothingCategory {
   return typeof value === "string" && (CATEGORIES as readonly string[]).includes(value);

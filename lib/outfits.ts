@@ -10,6 +10,8 @@ export type StyledOutfit = {
   styling_note: string;
   item_ids: string[];
   missing_piece: MissingPiece | null;
+  /** Who wrote the name, reason and how-to-wear text. */
+  source?: "openai" | "template";
 };
 
 export const OCCASIONS = [
@@ -69,15 +71,18 @@ export function parseOutfits(
     const item_ids = [...new Set(rawIds.filter((id) => allowedIds.has(id)))];
     if (item_ids.length === 0 || !item_ids.includes(focusId)) return [];
 
-    return [
-      {
+    const outfit: StyledOutfit = {
         name,
         reason,
         styling_note,
         item_ids,
         missing_piece: parseMissingPiece(record.missing_piece),
-      },
-    ];
+        source:
+          record.source === "openai" || record.source === "template"
+            ? record.source
+            : undefined,
+    };
+    return [outfit];
   });
 
   const seen = new Set<string>();

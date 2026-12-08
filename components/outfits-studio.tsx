@@ -31,7 +31,7 @@ import {
   type StyledOutfit,
   type Weather,
 } from "@/lib/outfits";
-import { lookSignature, outfitKey, wearsToGym } from "@/lib/styling";
+import { lookSignature, outfitKey } from "@/lib/styling";
 import {
   getSavedServerSnapshot,
   getSavedSnapshot,
@@ -70,6 +70,11 @@ export function OutfitsStudio() {
       // Storage is full or blocked. The empty-closet screen still shows.
     }
   }, [opensDemoPiece]);
+  // A small label says where the outfit text came from: always in development,
+  // and on the live site when the link ends with ?debug=1.
+  const showSource =
+    process.env.NODE_ENV !== "production" || searchParams.get("debug") === "1";
+  const [source, setSource] = useState<string | null>(null);
   const focus =
     items.find((item) => item.id === requestedId) ??
     items.find((item) => item.category === "Tops") ??
@@ -93,6 +98,7 @@ export function OutfitsStudio() {
   }, [scopeKey]);
   if (activeScope !== scopeKey) {
     setActiveScope(scopeKey);
+    setSource(null);
     setOutfits(null);
     setNote(null);
     setError(null);
@@ -164,6 +170,16 @@ export function OutfitsStudio() {
         typeof payload === "object" &&
         "mocked" in payload &&
         payload.mocked === true;
+      const record =
+        payload !== null && typeof payload === "object"
+          ? (payload as { source?: unknown; fallback_reason?: unknown })
+          : {};
+      const sourceText =
+        record.source === "openai"
+          ? "OpenAI"
+          : `Fallback${typeof record.fallback_reason === "string" ? `: ${record.fallback_reason}` : ""}`;
+      console.info(`[ClosetMate] Outfit text source: ${sourceText}`);
+      setSource(sourceText);
       const fresh =
         parseOutfits(
           payload,
@@ -349,6 +365,10 @@ export function OutfitsStudio() {
       ) : null}
       {note ? <p className="body-copy mt-8 text-muted">{note}</p> : null}
 
+      {showSource && source && status !== "loading" ? (
+        <p className="kicker mt-4 normal-case tracking-normal">Source: {source}</p>
+      ) : null}
+
       {status === "loading" ? <ScreenSkeleton variant="look" /> : null}
 
       {status !== "loading" && outfits ? (
@@ -361,7 +381,7 @@ export function OutfitsStudio() {
               focusId={focus.id}
               items={items}
               tile={PASTEL_TILES[index % PASTEL_TILES.length]}
-              occasion={occasion}
+              showSource={showSource}
               saved={saved.some(
                 (entry) =>
                   entry.focusId === focus.id &&
@@ -419,7 +439,7 @@ function OutfitCard({
   focusId,
   items,
   tile,
-  occasion,
+  showSource,
   saved,
   onSave,
 }: {
@@ -428,7 +448,7 @@ function OutfitCard({
   focusId: string;
   items: ClosetItem[];
   tile: string;
-  occasion: string;
+  showSource: boolean;
   saved: boolean;
   onSave: () => void;
 }) {
@@ -440,7 +460,6 @@ function OutfitCard({
     const item = items.find((entry) => entry.id === id);
     return item ? [item] : [];
   });
-  const worn = occasion === "Gym" ? owned.filter((item) => wearsToGym(item)) : owned;
   const buy = outfit.missing_piece ? shopItem(outfit.missing_piece.search_query) : null;
 
   return (
@@ -463,11 +482,16 @@ function OutfitCard({
           </button>
         </div>
         <div className="mt-4">
-          <FlatLay items={worn} tile={tile} />
+          <FlatLay items={owned} tile={tile} />
         </div>
         <p className="body-copy mt-6 font-display italic text-ink">{outfit.reason}</p>
         <p className="kicker mt-8">How to wear it</p>
         <p className="body-copy mt-2">{outfit.styling_note}</p>
+        {showSource ? (
+          <p className="kicker mt-3 normal-case tracking-normal">
+            Text by {outfit.source === "openai" ? "OpenAI" : "template"}
+          </p>
+        ) : null}
 
         {outfit.missing_piece && buy ? (
           <div className="mt-8">
