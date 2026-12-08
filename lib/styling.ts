@@ -525,6 +525,7 @@ function shoppingGaps(
     } else     if (weather !== "Hot" && !items.some((piece) => /hoodie|track jacket/.test(`${piece.name} ${piece.style}`.toLowerCase()))) {
       add(buy("Zip hoodie", "Wear it to the gym and take it off to train.", "zip hoodie women"));
     }
+    add(buy("White ankle socks", "They keep the sneakers comfortable through the workout.", "white ankle socks women"));
     return gaps;
   }
 
@@ -588,6 +589,16 @@ function shoppingGaps(
     add(buy("Leather bag", "One bag finishes the outfit.", "small leather shoulder bag women"));
   }
 
+  // Finishing touches, so every look still has one piece to shop for
+  // when the closet already covers everything above.
+  if (categories.has("Bottoms")) {
+    add(buy("Black leather belt", "It defines the waist and ties the pieces together.", "black leather belt women"));
+  }
+  add(buy("Gold hoops", "They are the only jewelry this look needs.", "gold hoop earrings women"));
+  if (!categories.has("Accessories")) {
+    add(buy("Leather bag", "One bag finishes the outfit.", "small leather shoulder bag women"));
+  }
+
   return gaps;
 }
 
@@ -617,6 +628,7 @@ const ALREADY_OWNED: Record<string, Owned> = {
   "strappy heels women": { categories: ["Shoes"], match: /heels?|stiletto|strappy/ },
   "structured tote bag women": { categories: ["Accessories"], match: /\btotes?\b/ },
   "canvas tote bag women": { categories: ["Accessories"], match: /\btotes?\b/ },
+  "white ankle socks women": { categories: ["Accessories"], match: /\bsocks?\b/ },
 };
 
 /** Which core piece an outfit lacks: a top, a bottom, both, or none (a dress covers both). */
