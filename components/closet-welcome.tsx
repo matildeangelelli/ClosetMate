@@ -37,7 +37,7 @@ export function ClosetWelcome({ onAdd }: { onAdd: () => void }) {
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className="wash mt-6 rounded-3xl border border-line px-4 py-5 shadow-[0_18px_40px_-28px_rgb(23_23_23/0.45)]"
     >
-      <h2 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">
+      <h2 className="font-display text-[34px] font-medium leading-[0.95] tracking-[-0.03em] text-ink">
         Your closet, styled by AI
       </h2>
       <p className="mt-3 text-[15px] leading-6 text-ink">
