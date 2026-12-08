@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Heart } from "lucide-react";
 import { PageHeading } from "@/components/page-heading";
 import { Reveal } from "@/components/reveal";
 import { ScreenSkeleton } from "@/components/screen-skeleton";
@@ -36,20 +35,16 @@ export function SavedOutfits() {
     <main>
       <PageHeading title="Saved" detail="Outfits you want to wear again." />
       {!hydrated ? (
-        <ScreenSkeleton />
+        <ScreenSkeleton variant="look" />
       ) : saved.length === 0 ? (
-        <Reveal index={1} className="mt-8">
-          <div className="rounded-3xl border border-line bg-card px-5 py-10 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blush text-ink">
-              <Heart size={22} strokeWidth={1.75} />
-            </div>
-            <p className="mt-4 text-sm leading-6 text-muted">
-              Style a piece, then tap the heart.
-            </p>
-          </div>
+        <Reveal index={1} className="mt-8 text-center">
+          <p className="outfit-title">Style a piece, then tap the heart.</p>
+          <Link href="/outfits" className="btn-primary mt-8">
+            See outfits
+          </Link>
         </Reveal>
       ) : (
-        <ul className="mt-8 space-y-5">
+        <ul className="mt-8 space-y-8">
           {saved.map((outfit, index) => {
             const focus = closet.find((item) => item.id === outfit.focusId);
             const missingPiece = outfit.item_ids.some(
@@ -58,15 +53,11 @@ export function SavedOutfits() {
             return (
               <li key={outfit.id}>
                 <Reveal index={index + 1}>
-                  <article className="surface rounded-3xl border border-line bg-card px-5 py-5">
-                    <h2 className="font-display text-2xl font-semibold leading-none tracking-[-0.02em]">
-                      {outfit.name}
-                    </h2>
-                    <p className="mt-4 text-[15px] leading-6 text-ink">
-                      {outfit.styling_note}
-                    </p>
+                  <article>
+                    <h2 className="outfit-title">{outfit.name}</h2>
+                    <p className="body-copy mt-3 font-display italic">{outfit.styling_note}</p>
                     {missingPiece || !focus ? (
-                      <p className="mt-3 text-sm leading-6 text-muted">
+                      <p className="body-copy mt-3 text-muted">
                         A piece from this look is no longer in your closet.
                       </p>
                     ) : null}
@@ -75,15 +66,17 @@ export function SavedOutfits() {
                         href={shopItem(outfit.missing_piece.search_query).href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-ink"
+                        className="chip-hit mt-4"
                       >
-                        Shop the {outfit.missing_piece.item_name.toLowerCase()} at Zara
+                        <span className="chip border border-ink bg-transparent">
+                          {outfit.missing_piece.item_name}
+                        </span>
                       </a>
                     ) : null}
                     {focus ? (
                       <Link
                         href={`/outfits?item=${focus.id}`}
-                        className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-ink"
+                        className="mt-2 flex min-h-11 items-center text-[14px] font-medium"
                       >
                         Style {focus.name} again
                       </Link>

@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
-import { Heart, Shuffle, Shirt } from "lucide-react";
+import { Heart, Shuffle } from "lucide-react";
 import { ClothingPhoto } from "@/components/clothing-photo";
-import { AiWorking } from "@/components/ai-working";
+import { FlatLay } from "@/components/flat-lay";
 import { PageHeading } from "@/components/page-heading";
 import { RetryNotice } from "@/components/retry-notice";
 import { Reveal } from "@/components/reveal";
@@ -229,7 +229,7 @@ export function OutfitsStudio() {
     return (
       <main>
         <PageHeading title="Outfits" detail="Ways to wear what you already own." />
-        <ScreenSkeleton />
+        <ScreenSkeleton variant="look" />
       </main>
     );
   }
@@ -241,15 +241,9 @@ export function OutfitsStudio() {
           title="Outfits"
           detail="Add a piece first, then ClosetMate can show you how to wear it."
         />
-        <div className="mt-8 rounded-3xl border border-line bg-card px-5 py-10 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-sand text-ink">
-            <Shirt size={22} strokeWidth={1.75} />
-          </div>
-          <p className="mt-4 text-sm leading-6 text-muted">Add a piece first.</p>
-          <Link
-            href="/"
-            className="mt-6 inline-flex min-h-12 items-center rounded-full bg-ink px-6 text-sm font-medium text-card"
-          >
+        <div className="mt-8 text-center">
+          <p className="outfit-title">Add a piece first.</p>
+          <Link href="/" className="btn-primary mt-8">
             Back to closet
           </Link>
         </div>
@@ -265,14 +259,12 @@ export function OutfitsStudio() {
       />
 
       <div className="mt-8 flex items-center gap-4">
-        <div className={`aspect-square h-16 w-16 overflow-hidden rounded-2xl p-2 ${PASTEL_TILES[0]}`}>
+        <div className={`product-shot w-24 shrink-0 ${PASTEL_TILES[0]}`}>
           <ClothingPhoto src={focus.imageDataUrl} alt={focus.name} />
         </div>
         <div>
-          <p className="font-display text-xl font-semibold tracking-[-0.02em]">
-            {focus.name}
-          </p>
-          <p className="text-sm text-muted">
+          <p className="item-name">{focus.name}</p>
+          <p className="body-copy text-muted">
             {focus.colors.join(", ")} · {focus.style}
           </p>
         </div>
@@ -302,13 +294,13 @@ export function OutfitsStudio() {
         whileTap={{ scale: 0.98 }}
         disabled={status === "loading"}
         onClick={() => void generate()}
-        className="mt-7 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-card disabled:opacity-60"
+        className="btn-primary mt-8 w-full gap-2 disabled:opacity-60"
       >
         {status === "loading" ? (
           "Styling…"
         ) : (
           <>
-            <Shuffle size={16} strokeWidth={1.75} aria-hidden="true" />
+            <Shuffle size={22} strokeWidth={1.5} aria-hidden="true" />
             Show me another look
           </>
         )}
@@ -330,12 +322,12 @@ export function OutfitsStudio() {
           onRetry={() => void generate()}
         />
       ) : null}
-      {note ? <p className="mt-4 text-sm leading-6 text-muted">{note}</p> : null}
+      {note ? <p className="body-copy mt-8 text-muted">{note}</p> : null}
 
-      {status === "loading" ? <AiWorking label="Putting a look together…" /> : null}
+      {status === "loading" ? <ScreenSkeleton variant="look" /> : null}
 
       {status !== "loading" && outfits ? (
-        <div className="mt-8 space-y-5">
+        <div className="mt-8 space-y-8">
           {outfits.map((outfit, index) => (
             <OutfitCard
               key={`${outfitKey(outfit.item_ids)}-${outfit.missing_piece?.search_query ?? index}`}
@@ -371,11 +363,9 @@ function ChipRow<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div className="mt-6">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-        {label}
-      </p>
-      <div className="mt-2 flex flex-wrap gap-2">
+    <div className="mt-8">
+      <p className="kicker">{label}</p>
+      <div className="mt-2 flex flex-wrap gap-x-2">
         {options.map((option) => {
           const selected = option === value;
           return (
@@ -384,13 +374,11 @@ function ChipRow<T extends string>({
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(option)}
-              className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium transition-colors duration-200 ${
-                selected
-                  ? "bg-ink text-card"
-                  : "border border-chip bg-transparent text-ink"
-              }`}
+              className="chip-hit"
             >
-              {option}
+              <span className={`chip ${selected ? "bg-ink text-card" : "bg-chip text-ink"}`}>
+                {option}
+              </span>
             </button>
           );
         })}
@@ -420,94 +408,59 @@ function OutfitCard({
     ...outfit.item_ids.filter((id) => id === focusId),
     ...outfit.item_ids.filter((id) => id !== focusId),
   ];
-  const photos: { key: string; src: string; alt: string; label: string; href?: string }[] =
-    orderedIds.flatMap((id) => {
-      const item = items.find((entry) => entry.id === id);
-      if (!item) return [];
-      return [{ key: item.id, src: item.imageDataUrl, alt: item.name, label: item.name }];
-    });
-  if (outfit.missing_piece) {
-    const buy = shopItem(outfit.missing_piece.search_query);
-    photos.push({
-      key: `buy-${outfit.missing_piece.search_query}`,
-      src: buy.image,
-      alt: outfit.missing_piece.item_name,
-      label: outfit.missing_piece.item_name,
-      href: buy.href,
-    });
-  }
+  const owned = orderedIds.flatMap((id) => {
+    const item = items.find((entry) => entry.id === id);
+    return item ? [item] : [];
+  });
+  const buy = outfit.missing_piece ? shopItem(outfit.missing_piece.search_query) : null;
 
   return (
     <Reveal index={index}>
-    <article className="group surface overflow-hidden rounded-3xl border border-line bg-card">
-      <div className="grid grid-cols-2 gap-2 p-3">
-        {photos.map((photo) => {
-          const frame = (
-            <>
-              <div className={`photo-tile aspect-square p-4 ${tile}`}>
-                <ClothingPhoto src={photo.src} alt={photo.alt} />
-              </div>
-              <p className="px-1 pt-2 text-center text-[11px] font-medium uppercase leading-4 tracking-[0.14em] text-ink">
-                {photo.label}
-              </p>
-            </>
-          );
-          return photo.href ? (
-            <a
-              key={photo.key}
-              href={photo.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-w-0"
-            >
-              {frame}
-            </a>
-          ) : (
-            <div key={photo.key} className="min-w-0">
-              {frame}
-            </div>
-          );
-        })}
-      </div>
-      <div className="px-5 py-5">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="font-display text-2xl font-semibold leading-none tracking-[-0.02em]">
-            {outfit.name}
-          </h2>
+      <article>
+        <FlatLay items={owned} tile={tile} />
+        <div className="mt-8 flex items-start justify-between gap-3">
+          <h2 className="outfit-title">{outfit.name}</h2>
           <button
             type="button"
             aria-label={saved ? "Remove saved outfit" : "Save outfit"}
             aria-pressed={saved}
             onClick={onSave}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line"
+            className="flex h-11 w-11 shrink-0 items-center justify-center"
           >
             <Heart
-              size={18}
+              size={22}
+              strokeWidth={1.5}
               className={saved ? "fill-ink text-ink" : "text-ink"}
             />
           </button>
         </div>
-        <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-          How to wear it
-        </p>
-        <p className="mt-2 text-[15px] leading-6 text-ink">{outfit.styling_note}</p>
+        <p className="body-copy mt-3 font-display italic text-ink">{outfit.reason}</p>
+        <p className="kicker mt-8">How to wear it</p>
+        <p className="body-copy mt-2">{outfit.styling_note}</p>
 
-        {outfit.missing_piece ? (
-          <div className="mt-5 border-t border-line pt-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-              Where to buy
-            </p>
-            <p className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em]">
-              {outfit.missing_piece.item_name}
-            </p>
-            <p className="mt-1 text-sm leading-6 text-muted">
-              {outfit.missing_piece.why_it_matches}
-            </p>
+        {outfit.missing_piece && buy ? (
+          <div className="mt-8">
+            <p className="kicker">Complete the look</p>
+            <a
+              href={buy.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 flex items-center gap-4"
+            >
+              <span className="product-shot w-28 shrink-0 bg-sand">
+                <ClothingPhoto src={buy.image} alt={outfit.missing_piece.item_name} />
+              </span>
+              <span>
+                <span className="item-name block">{outfit.missing_piece.item_name}</span>
+                <span className="body-copy mt-1 block text-muted">
+                  {outfit.missing_piece.why_it_matches}
+                </span>
+              </span>
+            </a>
             <StoreLinks query={outfit.missing_piece.search_query} />
           </div>
         ) : null}
-      </div>
-    </article>
+      </article>
     </Reveal>
   );
 }

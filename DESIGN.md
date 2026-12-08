@@ -1,51 +1,55 @@
 # ClosetMate design
 
-ClosetMate should feel like a quiet fashion store: warm paper, black text, pastel photo tiles, and a floating white pill for navigation. Every color lives in `app/globals.css`. Components use the Tailwind names mapped there (`bg-paper`, `text-ink`, `bg-sand`).
+ClosetMate should feel like a premium editorial fashion app: warm paper, Fraunces headlines, cut-out garments on pastel tiles, and a floating white pill for navigation. Every color, type size, button, chip, and photo treatment lives in `app/globals.css`.
 
 ## Color
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--paper` | `#FAF8F5` | App background |
-| `--stage` | `#FAF8F5` | Page background |
-| `--card` | `#FFFFFF` | Cards, nav, sheets, text on black buttons |
-| `--line` | `#F0ECE6` | Card borders, unselected chip borders |
-| `--ink` | `#171717` | Text and main buttons |
-| `--muted` | `#6B6760` | Secondary copy |
-| `--idle` | `#6B6760` | Inactive nav icons |
-| `--chip` | `#F0ECE6` | Unselected chip borders, sheet handle |
-| `--sand` | `#EDE4D3` | Photo tile |
-| `--sky` | `#D9E3EE` | Photo tile |
-| `--sage` | `#DCE5D3` | Photo tile |
-| `--blush` | `#F2DDD6` | Photo tile and retry notice |
-| `--lilac` | `#E4DEF0` | Photo tile |
+| `--paper` / `--stage` | `#FAF8F5` | Page background |
+| `--card` | `#FFFFFF` | Navigation pill, sheets, text on black buttons |
+| `--chip` / `--line` | `#F0ECE6` | Unselected chips and the search field |
+| `--ink` | `#171717` | Text, primary buttons, selected chips |
+| `--muted` / `--idle` | `#6B6760` | Labels, secondary copy, inactive nav |
+| `--sand` | `#EDE4D3` | Product tile |
+| `--sky` | `#D9E3EE` | Product tile |
+| `--sage` | `#DCE5D3` | Product tile |
+| `--blush` | `#F2DDD6` | Product tile and retry notice |
+| `--lilac` | `#E4DEF0` | Product tile |
 | `--warn` | `#8C3A2F` | Form and request errors |
 
-Photo tiles rotate sand, sky, sage, blush, lilac. Clothing photos use `object-contain` and sit centered on a tile of the same height.
+Product shots rotate sand, sky, sage, blush, and lilac. A garment is a cut-out, centered, `object-contain`, with generous padding and a soft drop shadow. Uploads and the demo closet remove the photo background in the browser. If that fails, the original photo stays.
+
+An outfit is one large pastel card. The top sits upper-left, the bottom lower-right, shoes along the bottom, and an accessory overlaps a corner.
 
 ## Type
 
-- Headings: Bricolage Grotesque, weights 600 and 700, tracking `-0.02em`.
-- Page titles: 34px, weight 600.
-- Card titles: 16–24px.
-- Body: Inter 400/500/600. Secondary copy uses `--muted`.
+Fraunces for headings. Outfit for everything else. Four sizes, and the same size means the same thing on every page.
 
-## Space and shape
+| Class | Size | Use |
+| --- | --- | --- |
+| `.display-title` | Fraunces 44px, weight 500, tracking `-0.03em`, line-height 1 | Page titles. The last word is italic. |
+| `.outfit-title` | Fraunces 28px, weight 500 | Outfit names and empty-state lines |
+| `.body-copy` | Outfit 15px, line-height 1.5 | Paragraphs. Outfit reasons are italic Fraunces at this size. |
+| `.item-name` | Outfit 14px, weight 500 | Piece names |
+| `.kicker` | Outfit 11px, tracking `0.14em`, uppercase, `#6B6760` | Occasion, weather, complete the look |
+| Nav labels | Outfit 10px | Bottom navigation only |
 
-- Column: max width 430px, centered, 20px side padding.
-- Cards: 24px radius and a 1px `--line` border.
-- Buttons and filter chips: full pills. A selected chip is `--ink` with `--card` text.
-- Gaps: 16px.
-- Touch targets stay at least 44px. Press scales to 0.98.
+## Space
 
-## Navigation
+- Side padding is 20px. The spacing grid is 8px. Sections sit 32px apart.
+- Closet: two columns, 12px gap. Name and category sit under the tile, with no card outline.
+- Prefer whitespace and pastel tiles over borders.
 
-A white pill floats above the bottom edge, centered, with a soft shadow (`shadow-float`). Five items: Closet, Outfits, a round black add button, Shop, Saved. The active label is `--ink`. The others are `--idle`.
+## Controls
+
+- Primary button: `#171717`, white text, 52px tall, full pill, Outfit 15px weight 500.
+- Secondary button: transparent, 1px `#171717` border, same height and pill.
+- Chips: a 36px pill. Selected is black. Unselected is `#F0ECE6` with no border. The tap area is at least 44px.
+- Store links are small outline pills.
+- Bottom nav: a white pill with a soft shadow. Labels are 10px. The active item is black with a small dot under the icon. The add button is black and sits slightly above the pill.
+- Icons are Lucide, 22px, stroke 1.5.
 
 ## Motion
 
-Screens fade and rise 16px over 0.45s. Cards do the same, staggered by about 60ms. Sheets slide up. The AI uses a shimmer on the pastel tiles, not a plain loading label. Easing is `[0.22, 1, 0.36, 1]`. No bounce, no spin, no decorative motion.
-
-## Empty states
-
-An empty screen has one icon, one short line, and a button. The closet also keeps “Load demo closet” and the link to rate an outfit.
+Page titles fade and lift a little as they leave the screen. Cards reveal with a short rise. Loading uses a shimmer in the shape of the real content: square tiles in the closet, one large card for a look. Empty states are one Fraunces line and a button. Easing is `[0.22, 1, 0.36, 1]`.

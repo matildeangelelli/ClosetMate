@@ -163,7 +163,10 @@ export function planOutfits({
   }
 
   const others = closet.filter(
-    (piece) => piece.id !== focus.id && formalityAllows(piece, occasion),
+    (piece) =>
+      piece.id !== focus.id &&
+      formalityAllows(piece, occasion) &&
+      (occasion !== "Gym" || wearsToGym(piece)),
   );
   const blocked = new Set(exclude);
   let valid = rankOutfits(fillLooks(focus, others, weather, true), weather);
@@ -431,6 +434,9 @@ function howToWear(focus: StylePiece, missing: MissingPiece) {
   if (/sneaker|loafer|heel|trainer|shoe|boot/.test(buy)) {
     return `Leave the ${piece} untucked and finish with the ${buy}.`;
   }
+  if (/hoodie|sports bra/.test(buy)) {
+    return `Wear the ${buy} with the ${piece} and keep the rest of the outfit for the gym.`;
+  }
   if (/blazer|coat|jacket|shirt|raincoat|overshirt|cardigan/.test(buy)) {
     return `Wear the ${buy} open over the ${piece} so the neckline still shows.`;
   }
@@ -464,9 +470,36 @@ function shoppingGaps(
     gaps.push(piece);
   };
 
-  if (stretch && occasion === "Gym") {
-    add(buy("Running sneakers", "They pull this toward the gym.", "running sneakers women"));
-  } else if (stretch && (occasion === "Party" || occasion === "Date night")) {
+  if (occasion === "Gym") {
+    const gymBottom = items.some(
+      (piece) => piece.category === "Bottoms" && wearsToGym(piece),
+    );
+    const gymShoe = items.some(
+      (piece) => piece.category === "Shoes" && wearsToGym(piece),
+    );
+    if (!gymBottom) {
+      add(buy(
+        "Black leggings",
+        `They replace everyday bottoms so the ${focus.name.toLowerCase()} can go to the gym.`,
+        "black leggings women",
+      ));
+    }
+    if (!gymShoe) {
+      add(buy("Running sneakers", "They are the shoes this workout needs.", "running sneakers women"));
+    }
+    if (!items.some((piece) => piece.category === "Tops" || piece.category === "Dresses")) {
+      add(buy("Sports bra", "It is the top that belongs with this at the gym.", "black sports bra women"));
+    }
+    if (weather === "Hot" && !gymBottom) {
+      add(buy("Bike shorts", "They keep a hot workout light.", "bike shorts women"));
+    } else if (weather !== "Hot" && !items.some((piece) => /hoodie|track jacket/.test(`${piece.name} ${piece.style}`.toLowerCase()))) {
+      add(buy("Zip hoodie", "Wear it to the gym and take it off to train.", "zip hoodie women"));
+    }
+    add(buy("Ankle socks", "They finish the sneakers.", "white ankle socks women"));
+    return gaps;
+  }
+
+  if (stretch && (occasion === "Party" || occasion === "Date night")) {
     add(buy("Black blazer", `${focus.name} needs a sharper layer for ${occasion.toLowerCase()}.`, "black blazer women"));
   } else if (stretch) {
     add(buy("Tailored trousers", `${focus.name} reads too relaxed for ${occasion.toLowerCase()} until these are added.`, "tailored trousers women"));
@@ -497,9 +530,9 @@ function shoppingGaps(
   }
 
   if (!categories.has("Shoes")) {
-    if (occasion === "Gym") {
-      add(buy("Running sneakers", "They finish the workout outfit.", "running sneakers women"));
-    } else if (dressed) {
+    if (occasion === "Party" || occasion === "Date night") {
+      add(buy("Strappy heels", "They take this out of the daytime.", "strappy heels women"));
+    } else if (dressed || occasion === "Class") {
       add(buy("Black loafers", "They finish a dressed look.", "black loafers women"));
     } else {
       add(buy("White sneakers", "They keep the outfit easy.", "white leather sneakers women"));
@@ -514,13 +547,16 @@ function shoppingGaps(
     );
   }
 
-  if (!categories.has("Accessories")) {
+  if (occasion === "Work") {
+    add(buy("Structured tote", "It carries the day without a backpack.", "structured tote bag women"));
+  } else if (occasion === "Class") {
+    add(buy("Canvas tote", "It holds a laptop and still looks easy.", "canvas tote bag women"));
+  } else if (occasion === "Party" || occasion === "Date night") {
+    add(buy("Gold hoops", "They are the only jewelry this look needs.", "gold hoop earrings women"));
+  } else if (!categories.has("Accessories")) {
     add(buy("Leather bag", "One bag finishes the outfit.", "small leather shoulder bag women"));
   }
 
-  add(buy("White sneakers", "A clean shoe makes the outfit look finished.", "white leather sneakers women"));
-  add(buy("Black belt", "A belt marks the waist.", "black leather belt women"));
-  add(buy("Gold hoops", "Small earrings are the last detail.", "gold hoop earrings women"));
   return gaps;
 }
 
@@ -655,6 +691,15 @@ function choiceItems(choice: Choice, focus: StylePiece) {
     if (piece) map.set(piece.id, piece);
   }
   return [...map.values()];
+}
+
+function wearsToGym(piece: StylePiece) {
+  const text = `${piece.name} ${piece.style} ${piece.formality}`.toLowerCase();
+  if (piece.category === "Dresses" || piece.category === "Accessories") return false;
+  if (piece.category === "Bottoms") return /short|legging|jogger|sweat|track|bike|athletic|gym/.test(text);
+  if (piece.category === "Shoes") return /running|trainer|athletic|gym/.test(text);
+  if (piece.category === "Outerwear") return /hoodie|track|windbreaker|zip/.test(text);
+  return !/blouse|silk|heel|loafer|dress shirt|oxford/.test(text);
 }
 
 function formalityAllows(piece: StylePiece, occasion: string) {

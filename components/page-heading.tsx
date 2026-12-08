@@ -14,18 +14,19 @@ export function PageHeading({ title, detail }: PageHeadingProps) {
     target: ref,
     offset: ["start start", "end start"],
   });
-  const y = useTransform(scrollYProgress, [0, 1], [0, -40]);
-  const opacity = useTransform(scrollYProgress, [0, 1], [1, 0]);
+  const y = useTransform(scrollYProgress, [0, 1], [0, -16]);
+  const opacity = useTransform(scrollYProgress, [0, 1], [1, 0.45]);
+  const words = title.trim().split(/\s+/);
+  const accent = words.pop() ?? title;
+  const lead = words.join(" ");
 
   return (
     <motion.header ref={ref} style={{ y, opacity }}>
-      <h1
-        suppressHydrationWarning
-        className="font-display text-[46px] font-medium leading-[0.92] tracking-[-0.03em] text-ink"
-      >
-        {title}
+      <h1 suppressHydrationWarning className="display-title text-ink">
+        {lead ? `${lead} ` : null}
+        <em className="italic">{accent}</em>
       </h1>
-      <p suppressHydrationWarning className="mt-3 max-w-[18rem] text-[15px] leading-6 text-muted">
+      <p suppressHydrationWarning className="body-copy mt-3 max-w-[18rem] text-muted">
         {detail}
       </p>
     </motion.header>

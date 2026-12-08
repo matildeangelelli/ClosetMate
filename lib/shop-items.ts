@@ -26,6 +26,13 @@ const PHOTOS: Record<string, string> = {
   "black leather belt women": pexels("6371786"),
   "gold hoop earrings women": pexels("26592836"),
   "running sneakers women": pexels("1456733"),
+  "black sports bra women": unsplash("1571019613454-1cb2f99b2d8b"),
+  "zip hoodie women": unsplash("1556821840-3a63f95609a7"),
+  "bike shorts women": pexels("7894597"),
+  "white ankle socks women": unsplash("1586350977771-b3b0abd50c82"),
+  "strappy heels women": unsplash("1543163521-1bf539c55dd2"),
+  "structured tote bag women": pexels("15795858"),
+  "canvas tote bag women": unsplash("1604176424472-17cd740f74e9"),
 };
 
 export function shopItem(query: string) {

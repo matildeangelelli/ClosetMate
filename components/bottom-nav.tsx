@@ -28,10 +28,10 @@ export function BottomNav() {
     <motion.nav
       aria-label="Primary"
       suppressHydrationWarning
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[min(390px,calc(100%-2.5rem))] -translate-x-1/2 items-center rounded-full border border-line bg-card px-2 py-2 shadow-float"
-      initial={{ opacity: 0, y: 12 }}
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom,0px))] left-1/2 z-40 flex w-[min(390px,calc(100%-2.5rem))] -translate-x-1/2 items-end rounded-full bg-card px-2 py-2 shadow-float"
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
     >
       {leftTabs.map((tab) => (
         <NavTab key={tab.href} {...tab} />
@@ -42,9 +42,9 @@ export function BottomNav() {
         suppressHydrationWarning
         onClick={openAddItem}
         whileTap={{ scale: 0.98 }}
-        className="mx-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-card"
+        className="relative -top-4 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-card shadow-float"
       >
-        <Plus aria-hidden="true" size={22} strokeWidth={2.25} />
+        <Plus aria-hidden="true" size={22} strokeWidth={1.5} />
       </motion.button>
       {rightTabs.map((tab) => (
         <NavTab key={tab.href} {...tab} />
@@ -66,23 +66,21 @@ function NavTab({
   const active = isActive(pathname, href);
 
   return (
-    <motion.div
-      suppressHydrationWarning
-      whileTap={{ scale: 0.98, opacity: 0.85 }}
-      className="flex-1"
-    >
+    <motion.div suppressHydrationWarning whileTap={{ scale: 0.98 }} className="flex-1">
       <Link
         href={href}
         suppressHydrationWarning
         aria-current={active ? "page" : undefined}
-        className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-full px-2 ${
+        className={`flex min-h-11 flex-col items-center justify-center gap-1 rounded-full px-2 ${
           active ? "text-ink" : "text-idle"
         }`}
       >
-        <Icon aria-hidden="true" size={22} strokeWidth={active ? 2.25 : 1.75} />
-        <span className="text-[10px] font-medium leading-none tracking-wide">
-          {label}
-        </span>
+        <Icon aria-hidden="true" size={22} strokeWidth={1.5} />
+        <span className="text-[10px] font-medium leading-none">{label}</span>
+        <span
+          className={`h-1 w-1 rounded-full ${active ? "bg-ink" : "bg-transparent"}`}
+          aria-hidden="true"
+        />
       </Link>
     </motion.div>
   );

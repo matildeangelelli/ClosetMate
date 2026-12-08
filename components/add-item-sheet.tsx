@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 import { AiWorking } from "@/components/ai-working";
 import { RetryNotice } from "@/components/retry-notice";
 import { compressImage } from "@/lib/compress-image";
+import { cutoutToDataUrl } from "@/lib/cutout";
 import { parseTags } from "@/lib/clothing";
 import { getClosetSnapshot, saveCloset } from "@/lib/closet-storage";
 import { friendlyAiError } from "@/lib/friendly-error";
@@ -65,7 +66,8 @@ export function AddItemSheet({ open, onClose }: AddItemSheetProps) {
     setCanRetry(false);
     setPhase("reading");
     try {
-      const dataUrl = await compressImage(file);
+      const compressed = await compressImage(file);
+      const dataUrl = await cutoutToDataUrl(compressed);
       setImage(dataUrl);
       const response = await fetch("/api/ai", {
         method: "POST",
@@ -209,21 +211,17 @@ export function AddItemSheet({ open, onClose }: AddItemSheetProps) {
                 onClick={close}
                 className="flex h-11 w-11 items-center justify-center rounded-full text-ink"
               >
-                <X size={20} />
+                <X size={22} strokeWidth={1.5} />
               </button>
             </div>
 
-            <div className="relative mt-6 overflow-hidden rounded-3xl bg-sand">
+            <div className={`relative mt-8 overflow-hidden bg-sand ${image ? "product-shot" : "rounded-[28px]"}`}>
               {image ? (
                 // User photos are local data URLs, or demo photos from Unsplash.
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={image}
-                  alt="Clothing to add"
-                  className="mx-auto h-56 w-full object-contain p-6"
-                />
+                <img src={image} alt="Clothing to add" />
               ) : (
-                <p className="px-6 py-14 text-center text-sm leading-6 text-muted">
+                <p className="body-copy px-6 py-14 text-center text-muted">
                   One garment, in daylight. A hanger, the floor, or a chair all work.
                 </p>
               )}
@@ -248,8 +246,8 @@ export function AddItemSheet({ open, onClose }: AddItemSheetProps) {
                     onChange={(name) => updateTag("name", name)}
                     wide
                   />
-                  <label className="inline-flex min-h-11 items-center gap-2 rounded-full border border-chip bg-paper px-3">
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
+                  <label className="inline-flex min-h-11 items-center gap-2 rounded-full bg-chip px-3">
+                    <span className="kicker">
                       Category
                     </span>
                     <select
@@ -257,7 +255,7 @@ export function AddItemSheet({ open, onClose }: AddItemSheetProps) {
                       onChange={(event) =>
                         updateTag("category", event.target.value as ClothingTags["category"])
                       }
-                      className="bg-transparent text-base font-medium text-ink outline-none"
+                      className="bg-transparent text-[15px] font-medium text-ink outline-none"
                     >
                       {CATEGORIES.map((category) => (
                         <option key={category} value={category}>
@@ -322,17 +320,17 @@ export function AddItemSheet({ open, onClose }: AddItemSheetProps) {
                 whileTap={{ scale: 0.98 }}
                 disabled={saving}
                 onClick={handleSave}
-                className="mt-6 flex min-h-12 w-full items-center justify-center rounded-full bg-ink text-sm font-medium text-card disabled:opacity-60"
+                className="btn-primary mt-8 w-full disabled:opacity-60"
               >
                 Save to closet
               </motion.button>
             ) : phase === "pick" ? (
-              <div className="mt-5 grid grid-cols-2 gap-2">
+              <div className="mt-8 grid grid-cols-2 gap-2">
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.98 }}
                   onClick={() => cameraRef.current?.click()}
-                  className="flex min-h-12 items-center justify-center rounded-full bg-ink px-3 text-sm font-medium text-card"
+                  className="btn-primary w-full"
                 >
                   Take photo
                 </motion.button>
@@ -340,7 +338,7 @@ export function AddItemSheet({ open, onClose }: AddItemSheetProps) {
                   type="button"
                   whileTap={{ scale: 0.98 }}
                   onClick={() => libraryRef.current?.click()}
-                  className="flex min-h-12 items-center justify-center rounded-full border border-chip bg-card px-3 text-sm font-medium text-ink"
+                  className="btn-secondary w-full"
                 >
                   Choose photo
                 </motion.button>
@@ -392,17 +390,15 @@ function TagInput({
 }) {
   return (
     <label
-      className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-chip bg-paper px-3 ${
+      className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-chip px-3 ${
         wide ? "min-w-[12rem] flex-1" : ""
       }`}
     >
-      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
-        {label}
-      </span>
+      <span className="kicker">{label}</span>
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-w-0 flex-1 bg-transparent text-base font-medium text-ink outline-none"
+        className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-ink outline-none"
       />
     </label>
   );

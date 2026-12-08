@@ -238,6 +238,27 @@ test("work looks use only work-appropriate closet pieces", () => {
   }
 });
 
+test("gym suggests workout clothes instead of a skirt or a bag", () => {
+  const skirt = piece("skirt", "Bottoms", ["blue"], "casual", "Denim skirt");
+  const plan = planOutfits({
+    closet: [tank, skirt, jeans, sneakers],
+    focusId: tank.id,
+    occasion: "Gym",
+    weather: "Mild",
+    exclude: [],
+  });
+  assert.equal(plan.ok, true);
+  if (!plan.ok) return;
+  assert.equal(plan.outfits.length, 3);
+  const names = plan.outfits.map((outfit) => outfit.missing_piece?.item_name);
+  assert.deepEqual(names, ["Black leggings", "Running sneakers", "Zip hoodie"]);
+  for (const outfit of plan.outfits) {
+    assert.ok(outfit.item_ids.includes(tank.id));
+    assert.ok(!outfit.item_ids.includes(skirt.id));
+    assert.ok(!outfit.item_ids.includes(jeans.id));
+  }
+});
+
 test("a cold closet with no layer names the coat as missing", () => {
   const plan = planOutfits({
     closet: [tank, jeans, sneakers],

@@ -97,7 +97,7 @@ export function RateOutfit() {
         detail="A mirror photo. A score from 1 to 10, and two ways to sharpen the look."
       />
 
-      <div className="relative mt-8 overflow-hidden rounded-3xl border border-line bg-sand">
+      <div className="relative mt-8 overflow-hidden rounded-[28px] bg-sand">
         {image ? (
           // Mirror photos stay on this phone. They are not saved.
           // eslint-disable-next-line @next/next/no-img-element
@@ -107,7 +107,7 @@ export function RateOutfit() {
             className="mx-auto h-64 w-full object-contain p-4 min-[380px]:h-80 min-[380px]:p-6"
           />
         ) : (
-          <p className="px-6 py-16 text-center text-sm leading-6 text-muted">
+          <p className="body-copy px-6 py-16 text-center text-muted">
             Stand back so the whole outfit is in frame. A mirror, a doorway, or a friend holding the phone all work.
           </p>
         )}
@@ -125,27 +125,19 @@ export function RateOutfit() {
 
       {phase === "result" && rating ? (
         <Reveal index={1} className="mt-6">
-          <div className="rounded-3xl bg-ink px-6 py-6 text-card">
-            <p className="text-sm text-card/70">{scoreLabel(rating.score)}</p>
-            <p className="mt-2 flex items-end gap-2" aria-label={`Score ${rating.score} out of 10`}>
-              <span className="font-display text-[4.5rem] font-bold leading-none tracking-[-0.04em]">
-                {rating.score}
-              </span>
-              <span className="mb-2 text-lg text-card/70">/10</span>
-            </p>
-          </div>
-          <ol className="mt-4 space-y-3">
+          <p className="kicker">{scoreLabel(rating.score)}</p>
+          <p className="display-title mt-3" aria-label={`Score ${rating.score} out of 10`}>
+            {rating.score}
+            <span className="ml-2 font-sans text-[15px] not-italic tracking-normal text-muted">/10</span>
+          </p>
+          <ol className="mt-8 space-y-3">
             {rating.tips.map((tip, index) => (
               <li
                 key={tip}
-                className={`rounded-3xl px-5 py-4 text-sm leading-6 text-ink ${
-                  index === 0 ? "bg-blush" : "bg-sky"
-                }`}
+                className={`rounded-[20px] px-5 py-4 ${index === 0 ? "bg-blush" : "bg-sky"}`}
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
-                  Tip {index + 1}
-                </p>
-                <p className="mt-2">{tip}</p>
+                <p className="kicker">Tip {index + 1}</p>
+                <p className="body-copy mt-2">{tip}</p>
               </li>
             ))}
           </ol>
@@ -162,7 +154,7 @@ export function RateOutfit() {
             type="button"
             whileTap={{ scale: 0.98 }}
             onClick={reset}
-            className="mt-5 flex min-h-12 w-full items-center justify-center rounded-full bg-ink text-sm font-medium text-card"
+            className="btn-primary mt-8 w-full"
           >
             Rate another photo
           </motion.button>
@@ -184,12 +176,12 @@ export function RateOutfit() {
       ) : null}
 
       {phase === "pick" ? (
-        <div className="mt-5 grid grid-cols-2 gap-2">
+        <div className="mt-8 grid grid-cols-2 gap-2">
           <motion.button
             type="button"
             whileTap={{ scale: 0.98 }}
             onClick={() => cameraRef.current?.click()}
-            className="flex min-h-12 items-center justify-center rounded-full bg-ink px-3 text-sm font-medium text-card"
+            className="btn-primary w-full"
           >
             Take photo
           </motion.button>
@@ -197,7 +189,7 @@ export function RateOutfit() {
             type="button"
             whileTap={{ scale: 0.98 }}
             onClick={() => libraryRef.current?.click()}
-            className="flex min-h-12 items-center justify-center rounded-full border border-line bg-card px-3 text-sm font-medium text-ink"
+            className="btn-secondary w-full"
           >
             Choose photo
           </motion.button>
