@@ -59,3 +59,16 @@
 - **No more repeated missing piece.** When a look has no bottom (or no top), the app now offers three different ones instead of the same one. For work, date night and party it offers tailored trousers, a black pencil skirt and wide-leg trousers. For class and weekend it offers straight jeans, chinos and a denim midi skirt. Gym offers leggings and joggers, and tops follow the same idea. The looks for one piece never repeat a missing piece. A test checks this for every demo piece, occasion and weather.
 - **Every piece in a look links to every store.** Each piece in a suggested outfit has small Zara, H&M, ASOS, Uniqlo and Google buttons under its name. Each button searches that store for something like the piece, such as "white cotton tee women". The Complete the look piece keeps its full-size store buttons.
 - **Style this … title.** The title now names the piece from its name, like "Style these jeans", "Style this coat" or "Style this dress". When the name has no garment word, it falls back to the category (top, bottom, dress, layer, these shoes, accessory). Before, it built the word from the category, which gave "dresse", "outerwear" and "accessorie". Opening Outfits from the bottom nav (with no piece in the link) used to always pick the first top. Now it reopens the last piece you styled (`closetmate.lastFocus` in localStorage).
+
+## Home intro (December 2026)
+
+- The home page (My Closet) now opens with one intro section, `components/closet-welcome.tsx`. It has:
+  - the brand title "Closet*Mate*" (Fraunces 48px, weight 500, -0.03em) and the "YOUR AI STYLIST" kicker;
+  - one 17px sentence about what the app does;
+  - three numbered steps, with the numbers in Fraunces italic;
+  - **Style me** (to /outfits) and **Add your clothes** (opens the add-item sheet);
+  - "or try the demo closet" when the closet is empty;
+  - a small "Rate my outfit" link, so nothing was lost.
+- The old welcome card said the same things, so it was merged into this section. The steps are still tappable: 01 opens the add sheet, 02 opens Outfits and 03 opens Shop. The empty-closet block no longer repeats the add and demo buttons. It keeps its line and any demo error.
+- The section fades and rises in. With reduced motion turned on, it appears without moving. There is 32px between the intro and the My Closet heading. Checked at 390px and on a 1280px laptop, where the column stays centered at 430px.
+- The page title and metadata are "ClosetMate — Your AI stylist".

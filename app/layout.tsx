@@ -18,8 +18,16 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "ClosetMate",
-  description: "Build outfits from the clothes you already own.",
+  title: "ClosetMate — Your AI stylist",
+  description:
+    "ClosetMate turns the clothes you already own into outfits, and tells you the one piece worth buying to complete the look.",
+  applicationName: "ClosetMate",
+  openGraph: {
+    title: "ClosetMate — Your AI stylist",
+    description:
+      "ClosetMate turns the clothes you already own into outfits, and tells you the one piece worth buying to complete the look.",
+    type: "website",
+  },
 };
 
 export const viewport: Viewport = {

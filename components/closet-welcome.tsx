@@ -1,79 +1,116 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
-const STEPS: { title: string; detail: string; href?: string }[] = [
-  { title: "Add your clothes", detail: "Snap one piece" },
-  { title: "Get outfit ideas", detail: "See how to wear it", href: "/outfits" },
-  { title: "Shop what's missing", detail: "Buy the one piece", href: "/shop" },
+type Step = { text: string; detail: string; action: "add" | "/outfits" | "/shop" };
+
+const STEPS: Step[] = [
+  { text: "Snap your clothes", detail: "AI tags each piece for you.", action: "add" },
+  {
+    text: "Pick an occasion and the weather",
+    detail: "get outfits from your own closet.",
+    action: "/outfits",
+  },
+  { text: "See the one missing piece", detail: "and where to buy it.", action: "/shop" },
 ];
 
-export function ClosetWelcome({ onAdd }: { onAdd: () => void }) {
+/** The home intro: brand, what the app does, three tappable steps, and the main buttons. */
+export function ClosetWelcome({
+  onAdd,
+  onDemo,
+  closetEmpty,
+}: {
+  onAdd: () => void;
+  onDemo: () => void;
+  closetEmpty: boolean;
+}) {
+  const reduceMotion = useReducedMotion();
+  // Fade and rise in. With reduced motion, everything simply appears.
+  const rise = (delay: number) => ({
+    initial: { opacity: 0, y: 12 },
+    animate: { opacity: 1, y: 0 },
+    transition: reduceMotion
+      ? { duration: 0 }
+      : { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] as const },
+  });
+
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="mt-8"
-    >
-      <h2 className="display-title text-ink">
-        Your closet, styled by <em className="italic">AI</em>
-      </h2>
-      <p className="body-copy mt-4 max-w-[20rem] text-ink">
-        Photograph your clothes. ClosetMate builds outfits from what you already own, then
-        points you to the one piece that completes the look.
-      </p>
-      <ol className="mt-8 grid grid-cols-3 gap-2">
+    <section aria-labelledby="home-title" className="mb-8">
+      <motion.div {...rise(0)}>
+        <h1
+          id="home-title"
+          className="font-display text-[48px] font-medium leading-none tracking-[-0.03em] text-ink"
+        >
+          Closet<em className="italic">Mate</em>
+        </h1>
+        <p className="kicker mt-3">Your AI stylist</p>
+      </motion.div>
+
+      <motion.p {...rise(0.06)} className="mt-6 text-[17px] leading-[1.5] text-ink">
+        ClosetMate turns the clothes you already own into outfits, and tells you the one piece
+        worth buying to complete the look.
+      </motion.p>
+
+      <motion.ol {...rise(0.12)} className="mt-6 divide-y divide-line">
         {STEPS.map((step, index) => (
-          <li key={step.title}>
-            <Step step={step} index={index} onAdd={onAdd} />
+          <li key={step.text}>
+            <StepRow step={step} index={index} onAdd={onAdd} />
           </li>
         ))}
-      </ol>
-      <div className="mt-8 flex gap-2">
-        <Link href="/outfits" className="btn-primary flex-1">
-          Style me
-        </Link>
-        <Link href="/rate" className="btn-secondary flex-1 px-3 text-center">
-          Rate my outfit
-        </Link>
-      </div>
-    </motion.section>
+      </motion.ol>
+
+      <motion.div {...rise(0.18)} className="mt-6">
+        <div className="flex gap-2">
+          <Link href="/outfits" className="btn-primary flex-1">
+            Style me
+          </Link>
+          <button type="button" onClick={onAdd} className="btn-secondary flex-1 px-3">
+            Add your clothes
+          </button>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4">
+          {closetEmpty ? (
+            <button
+              type="button"
+              onClick={onDemo}
+              className="chip-hit text-[14px] font-medium text-ink underline underline-offset-4"
+            >
+              or try the demo closet
+            </button>
+          ) : null}
+          <Link href="/rate" className="chip-hit text-[14px] text-muted underline underline-offset-4">
+            Rate my outfit
+          </Link>
+        </div>
+      </motion.div>
+    </section>
   );
 }
 
-function Step({
-  step,
-  index,
-  onAdd,
-}: {
-  step: (typeof STEPS)[number];
-  index: number;
-  onAdd: () => void;
-}) {
+function StepRow({ step, index, onAdd }: { step: Step; index: number; onAdd: () => void }) {
   const inner = (
     <>
-      <span className="font-display text-[28px] leading-none tracking-[-0.03em] text-ink">
+      <span className="w-8 shrink-0 font-display text-[20px] italic leading-none text-ink">
         {String(index + 1).padStart(2, "0")}
       </span>
-      <span className="item-name mt-3 block">{step.title}</span>
-      <span className="mt-1 block text-[11px] leading-4 text-muted">{step.detail}</span>
+      <span className="text-[15px] leading-[1.4] text-ink">
+        <span className="font-medium">{step.text}</span>
+        <span className="text-muted"> — {step.detail}</span>
+      </span>
     </>
   );
-  const className = "flex min-h-11 w-full flex-col items-start text-left";
-
-  if (step.href) {
+  const className = "flex min-h-12 w-full items-center gap-3 py-3 text-left";
+  if (step.action === "add") {
     return (
-      <Link href={step.href} className={className}>
+      <button type="button" onClick={onAdd} className={className}>
         {inner}
-      </Link>
+      </button>
     );
   }
-
   return (
-    <button type="button" onClick={onAdd} className={className}>
+    <Link href={step.action} className={className}>
       {inner}
-    </button>
+    </Link>
   );
 }

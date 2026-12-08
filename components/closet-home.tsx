@@ -2,7 +2,6 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { Search } from "lucide-react";
 import { useAddItem } from "@/components/add-item-provider";
 import { ClosetWelcome } from "@/components/closet-welcome";
@@ -64,8 +63,12 @@ export function ClosetHome() {
 
   return (
     <main>
+      <ClosetWelcome
+        onAdd={openAddItem}
+        onDemo={loadDemo}
+        closetEmpty={hydrated && items.length === 0}
+      />
       <PageHeading title="My Closet" detail="Pieces you own, ready to wear." />
-      {hydrated ? <ClosetWelcome onAdd={openAddItem} /> : null}
       {hydrated && items.length > 0 ? (
         <ClosetFilters
           query={query}
@@ -95,28 +98,8 @@ export function ClosetHome() {
         <ScreenSkeleton />
       ) : items.length === 0 ? (
         <Reveal index={1} className="mt-8 text-center">
+          {/* The intro above has Add your clothes and the demo closet link. */}
           <p className="outfit-title">Photograph one piece to start.</p>
-          <div className="mt-8 flex flex-col items-center gap-2">
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.98 }}
-              onClick={openAddItem}
-              className="btn-primary w-full"
-            >
-              Add your first item
-            </motion.button>
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.98 }}
-              onClick={loadDemo}
-              className="btn-secondary w-full"
-            >
-              Load demo closet
-            </motion.button>
-            <Link href="/rate" className="chip-hit text-[14px] font-medium text-ink">
-              Rate my outfit
-            </Link>
-          </div>
           {demoError ? <RetryNotice message={demoError} onRetry={loadDemo} /> : null}
         </Reveal>
       ) : (
