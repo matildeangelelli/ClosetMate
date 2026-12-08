@@ -72,7 +72,9 @@ export function isClosetItem(value: unknown): value is ClosetItem {
     record.id.length > 0 &&
     typeof record.imageDataUrl === "string" &&
     (record.imageDataUrl.startsWith("data:image/") ||
-      record.imageDataUrl.startsWith("https://images.unsplash.com/")) &&
+      record.imageDataUrl.startsWith("https://images.unsplash.com/") ||
+      // The demo jeans photo is from Pexels. Without this, they vanish from the closet.
+      record.imageDataUrl.startsWith("https://images.pexels.com/")) &&
     typeof record.createdAt === "string"
   );
 }

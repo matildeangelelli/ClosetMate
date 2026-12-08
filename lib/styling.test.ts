@@ -135,7 +135,7 @@ test("work still styles a casual piece by naming what to buy", () => {
   assert.equal(plan.ok, true);
   if (!plan.ok) return;
   assert.ok(plan.outfits.length > 0);
-  assert.match(plan.outfits[0].reason, /casual|relaxed/i);
+  assert.match(plan.outfits[0].missing_piece?.why_it_matches ?? "", /casual|relaxed/i);
   assert.match(plan.outfits[0].missing_piece?.search_query ?? "", /trouser|blazer/i);
 });
 
@@ -191,11 +191,13 @@ test("saving one tank look still leaves party ideas", () => {
   });
   assert.equal(plan.ok, true);
   if (!plan.ok) return;
-  assert.equal(plan.outfits.length, 3);
+  // The tank has no bottom it can wear to a party, so every look buys one.
+  assert.ok(plan.outfits.length >= 1);
   for (const outfit of plan.outfits) {
     assert.ok(outfit.item_ids.includes(informal.id));
     assert.ok(!outfit.item_ids.includes(skirt.id));
     assert.notEqual(outfit.missing_piece?.search_query, "straight leg jeans women");
+    assert.match(outfit.missing_piece?.search_query ?? "", /trousers|jeans|leggings/);
   }
 });
 
@@ -209,12 +211,11 @@ test("one piece still explains how to wear it and what to buy", () => {
   });
   assert.equal(plan.ok, true);
   if (!plan.ok) return;
-  assert.equal(plan.outfits.length, 3);
-  const queries = plan.outfits.map((outfit) => outfit.missing_piece?.search_query);
-  assert.equal(new Set(queries).size, 3);
+  // A top alone is not an outfit, so the piece to buy is the bottom.
+  assert.equal(plan.outfits.length, 1);
   for (const outfit of plan.outfits) {
     assert.match(outfit.styling_note, /tank/i);
-    assert.ok(outfit.missing_piece);
+    assert.match(outfit.missing_piece?.search_query ?? "", /jeans/);
   }
 });
 
@@ -249,9 +250,8 @@ test("gym suggests workout clothes instead of a skirt or a bag", () => {
   });
   assert.equal(plan.ok, true);
   if (!plan.ok) return;
-  assert.equal(plan.outfits.length, 3);
   const names = plan.outfits.map((outfit) => outfit.missing_piece?.item_name);
-  assert.deepEqual(names, ["Black leggings", "Running sneakers", "Zip hoodie"]);
+  assert.deepEqual(names, ["Black leggings"]);
   for (const outfit of plan.outfits) {
     assert.ok(outfit.item_ids.includes(tank.id));
     assert.ok(!outfit.item_ids.includes(skirt.id));

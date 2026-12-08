@@ -1,10 +1,9 @@
 import { parseTags } from "@/lib/clothing";
 import { parseOutfitRating } from "@/lib/rating";
+import { checkStylistCopy, copyPrompt, mergeStylistCopy } from "@/lib/outfit-copy";
 import {
-  applyStylistCopy,
   planOutfits,
   readCloset,
-  type StylePiece,
 } from "@/lib/styling";
 import type { ClothingTags } from "@/lib/types";
 import { NextResponse } from "next/server";
@@ -68,7 +67,7 @@ If the photo does not show a worn outfit, reply {"score": 0, "tips": []}.`;
 
 type ChatPayload = {
   choices?: Array<{ message?: { content?: string | null } }>;
-  error?: { message?: string };
+  error?: { message?: string; code?: string | null; type?: string | null };
 };
 
 function mockTags() {
@@ -137,8 +136,9 @@ async function askModel(
 
     const payload = (await response.json().catch(() => ({}))) as ChatPayload;
     if (!response.ok) {
+      const code = payload.error?.code || payload.error?.type;
       const message = redactSecret(
-        payload.error?.message || "The request could not be completed.",
+        `${code ? `[${code}] ` : ""}${payload.error?.message || "The request could not be completed."}`,
       );
       console.error("OpenAI request failed:", response.status, message);
       return {
@@ -175,9 +175,16 @@ async function askModel(
   return unusable;
 }
 
+/** The error and its cause, such as "fetch failed (ENOTFOUND)" or a timeout. */
+function errorText(error: unknown) {
+  if (!(error instanceof Error)) return "OpenAI request failed";
+  const cause = error.cause as { code?: string; message?: string } | undefined;
+  const detail = cause?.code || cause?.message;
+  return redactSecret(detail ? `${error.message} (${detail})` : error.message);
+}
+
 function logAiFailure(error: unknown) {
-  const message = error instanceof Error ? error.message : "OpenAI request failed";
-  console.error("OpenAI request failed:", redactSecret(message));
+  console.error("OpenAI request failed:", errorText(error));
 }
 
 function redactSecret(text: string) {
@@ -236,46 +243,68 @@ export async function POST(request: Request) {
     if (plan.exhausted || plan.outfits.length === 0) {
       return NextResponse.json({ outfits: [], exhausted: true });
     }
-    if (!apiKey) {
-      console.error("OpenAI request failed: OPENAI_API_KEY is not set");
+    const allowed = new Set(items.map((item) => item.id));
+    const fallback = (reason: string) => {
+      console.warn(`[outfits] source=fallback reason="${redactSecret(reason)}"`);
       const outfits = closetOnly(
-        plan.outfits,
-        new Set(items.map((item) => item.id)),
+        mergeStylistCopy(plan.outfits, plan.outfits.map(() => null), items, occasion, weather),
+        allowed,
         focusId,
       );
       return NextResponse.json({
         mocked: true,
+        source: "fallback",
+        fallback_reason: redactSecret(reason).slice(0, 220),
         outfits,
         exhausted: outfits.length === 0,
       });
+    };
+
+    if (!apiKey) {
+      return fallback("OPENAI_API_KEY is not set");
     }
 
-    const allowed = new Set(items.map((item) => item.id));
     try {
-      const result = await askModel(
+      const started = Date.now();
+      const isObject = (json: unknown) => json !== null && typeof json === "object";
+      const first = await askModel(
         apiKey,
         copyPrompt(plan.outfits, items, occasion, weather),
-        (json) => json !== null && typeof json === "object",
+        isObject,
       );
-      if (!result.ok) {
-        const outfits = closetOnly(plan.outfits, allowed, focusId);
-        return NextResponse.json({
-          mocked: true,
-          outfits,
-          exhausted: outfits.length === 0,
-        });
+      if (!first.ok) {
+        return fallback(`OpenAI ${first.status}: ${first.error}`);
       }
-      const copied = applyStylistCopy(plan.outfits, result.json);
-      const outfits = closetOnly(copied, allowed, focusId);
-      return NextResponse.json({ outfits, exhausted: outfits.length === 0 });
+      let checked = checkStylistCopy(plan.outfits, first.json, items);
+      if (checked.problems.length > 0) {
+        console.warn("[outfits] OpenAI text named pieces outside the outfit:", checked.problems);
+        // Ask once more, if there is time left before the function limit.
+        if (Date.now() - started < 12_000) {
+          const second = await askModel(
+            apiKey,
+            copyPrompt(plan.outfits, items, occasion, weather, checked.problems),
+            isObject,
+          );
+          if (second.ok) {
+            const retry = checkStylistCopy(plan.outfits, second.json, items);
+            checked = {
+              passed: checked.passed.map((copy, index) => copy ?? retry.passed[index]),
+              problems: retry.problems,
+            };
+          }
+        }
+      }
+      const merged = mergeStylistCopy(plan.outfits, checked.passed, items, occasion, weather);
+      const outfits = closetOnly(merged, allowed, focusId);
+      const fromModel = merged.filter((outfit) => outfit.source === "openai").length;
+      console.info(
+        `[outfits] source=openai text_from_openai=${fromModel}/${merged.length}` +
+          (fromModel < merged.length ? " (the rest use the safe template)" : ""),
+      );
+      return NextResponse.json({ source: "openai", outfits, exhausted: outfits.length === 0 });
     } catch (error) {
       logAiFailure(error);
-      const outfits = closetOnly(plan.outfits, allowed, focusId);
-      return NextResponse.json({
-        mocked: true,
-        outfits,
-        exhausted: outfits.length === 0,
-      });
+      return fallback(errorText(error));
     }
   }
 
@@ -368,27 +397,4 @@ export async function POST(request: Request) {
       { status: 502 },
     );
   }
-}
-
-function copyPrompt(
-  outfits: { item_ids: string[] }[],
-  closet: StylePiece[],
-  occasion: string,
-  weather: string,
-) {
-  const byId = new Map(closet.map((piece) => [piece.id, piece.name]));
-  const lines = outfits.map((outfit, index) => {
-    const names = outfit.item_ids.map((id) => byId.get(id) ?? id).join(", ");
-    return `${index + 1}. ${names}`;
-  });
-  return `Name these outfits and say how to wear them. Reply with JSON only:
-{"outfits":[{"name":string,"styling_note":string}]}
-Return one object per outfit, in the same order. Do not add or remove outfits.
-name is a short title of two or three words.
-styling_note is one sentence about tuck, layer, sleeves, neckline, or proportion.
-Mention only the owned pieces listed for that outfit.
-Occasion: ${occasion}
-Weather: ${weather}
-Outfits:
-${lines.join("\n")}`;
 }
