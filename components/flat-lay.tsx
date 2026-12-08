@@ -11,7 +11,7 @@ export function FlatLay({
   if (items.length === 0) return null;
 
   return (
-    <ul className={`grid gap-3 ${items.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+    <ul className="grid grid-cols-[repeat(2,minmax(0,160px))] gap-3">
       {items.map((item) => (
         <li key={item.id} className="min-w-0">
           <div className={`product-shot ${tile}`}>

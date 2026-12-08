@@ -12,6 +12,7 @@ import { PageHeading } from "@/components/page-heading";
 import { RetryNotice } from "@/components/retry-notice";
 import { Reveal } from "@/components/reveal";
 import { ScreenSkeleton } from "@/components/screen-skeleton";
+import { MissingPieceCard } from "@/components/missing-piece-card";
 import { StoreLinks } from "@/components/store-links";
 import { shopItem } from "@/lib/shop-items";
 import { demoCloset } from "@/lib/demo-closet";
@@ -276,14 +277,21 @@ export function OutfitsStudio() {
       />
 
       <div className="mt-8 flex items-center gap-4">
-        <div className={`product-shot w-24 shrink-0 ${PASTEL_TILES[0]}`}>
+        <div className={`product-shot w-[120px] shrink-0 ${PASTEL_TILES[0]}`}>
           <ClothingPhoto src={focus.imageDataUrl} alt={focus.name} />
         </div>
-        <div>
+        <div className="min-w-0">
           <p className="item-name">{focus.name}</p>
-          <p className="body-copy text-muted">
-            {focus.colors.join(", ")} · {focus.style}
-          </p>
+          <p className="kicker mt-1">{focus.category}</p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {[...focus.colors, focus.style, focus.formality]
+              .filter((tag, index, all) => tag && all.indexOf(tag) === index)
+              .map((tag) => (
+                <li key={tag} className="rounded-full bg-chip px-2.5 py-1 text-[12px] text-ink">
+                  {tag}
+                </li>
+              ))}
+          </ul>
         </div>
       </div>
 
@@ -438,12 +446,11 @@ function OutfitCard({
   return (
     <Reveal index={index}>
       <article>
-        <FlatLay items={worn} tile={tile} />
-        <div className="mt-8 flex items-start justify-between gap-3">
-          <h2 className="outfit-title">{outfit.name}</h2>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="outfit-title pt-2">{outfit.name}</h2>
           <button
             type="button"
-            aria-label={saved ? "Remove saved outfit" : "Save outfit"}
+            aria-label={saved ? `Remove ${outfit.name} from saved` : `Save ${outfit.name}`}
             aria-pressed={saved}
             onClick={onSave}
             className="flex h-11 w-11 shrink-0 items-center justify-center"
@@ -455,29 +462,23 @@ function OutfitCard({
             />
           </button>
         </div>
-        <p className="body-copy mt-3 font-display italic text-ink">{outfit.reason}</p>
+        <div className="mt-4">
+          <FlatLay items={worn} tile={tile} />
+        </div>
+        <p className="body-copy mt-6 font-display italic text-ink">{outfit.reason}</p>
         <p className="kicker mt-8">How to wear it</p>
         <p className="body-copy mt-2">{outfit.styling_note}</p>
 
         {outfit.missing_piece && buy ? (
           <div className="mt-8">
             <p className="kicker">Complete the look</p>
-            <a
+            <MissingPieceCard
+              itemName={outfit.missing_piece.item_name}
+              why={outfit.missing_piece.why_it_matches}
+              searchQuery={outfit.missing_piece.search_query}
               href={buy.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 flex items-center gap-4"
-            >
-              <span className="product-shot w-28 shrink-0 bg-sand">
-                <ClothingPhoto src={buy.image} alt={outfit.missing_piece.item_name} />
-              </span>
-              <span>
-                <span className="item-name block">{outfit.missing_piece.item_name}</span>
-                <span className="body-copy mt-1 block text-muted">
-                  {outfit.missing_piece.why_it_matches}
-                </span>
-              </span>
-            </a>
+              tile={tile}
+            />
             <StoreLinks query={outfit.missing_piece.search_query} />
           </div>
         ) : null}

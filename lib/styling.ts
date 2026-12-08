@@ -195,6 +195,7 @@ export function planOutfits({
     weather,
     stretch,
     blocked,
+    closet,
   );
   if (outfits.length === 0) {
     return { ok: true, outfits: [], exhausted: true };
@@ -339,13 +340,27 @@ function styleLooks(
   weather: string,
   stretch: boolean,
   blocked: Set<string>,
+  closet: StylePiece[],
 ) {
   const seeds = combos.length > 0 ? combos : [[focus]];
   const outfits: StyledOutfit[] = [];
   const usedQueries = new Set<string>();
 
   function take(combo: StylePiece[], limit: number) {
-    const gaps = shoppingGaps(combo, focus, occasion, weather, stretch);
+    const gaps = shoppingGaps(combo, focus, occasion, weather, stretch).filter(
+      (gap) => !closetHas(closet, gap),
+    );
+    if (gaps.length === 0) {
+      // The closet already covers everything this look would need,
+      // so it is shown with nothing to buy.
+      const signature = lookSignature(combo.map((piece) => piece.id), "");
+      if (blocked.has(signature) || usedQueries.has(signature)) return false;
+      usedQueries.add(signature);
+      outfits.push(
+        describeOutfit(combo, focus, occasion, weather, outfits.length, null, stretch),
+      );
+      return outfits.length === 3;
+    }
     let added = 0;
     for (const gap of gaps) {
       if (added === limit || outfits.length === 3) return outfits.length === 3;
@@ -381,7 +396,7 @@ function describeOutfit(
   occasion: string,
   weather: string,
   index: number,
-  missing: MissingPiece,
+  missing: MissingPiece | null,
   stretch: boolean,
 ): StyledOutfit {
   const names = FALLBACK_NAMES[occasion] ?? FALLBACK_NAMES.Weekend;
@@ -399,19 +414,19 @@ function whyItWorks(
   focus: StylePiece,
   occasion: string,
   weather: string,
-  missing: MissingPiece,
+  missing: MissingPiece | null,
   stretch: boolean,
 ) {
   const colors = uniqueColors(items);
   const layer = items.find(isLayer);
-  if (occasion === "Gym" && !wearsToGym(focus)) {
+  if (occasion === "Gym" && !wearsToGym(focus) && missing) {
     return `${focus.name} isn't gym wear. The ${missing.item_name.toLowerCase()} is.`;
   }
   const colorText =
     colors.length <= 1
       ? `${colors[0] ?? focus.name} stays easy to match.`
       : `${listColors(colors)} stay inside three colors.`;
-  const fitText = stretch
+  const fitText = stretch && missing
     ? `${focus.name} is too relaxed for ${occasion.toLowerCase()}. The ${missing.item_name.toLowerCase()} finishes it.`
     : `It fits ${occasion.toLowerCase()}.`;
   let weatherText = "";
@@ -421,8 +436,11 @@ function whyItWorks(
   return `${colorText} ${fitText}${weatherText}`.trim();
 }
 
-function howToWear(focus: StylePiece, missing: MissingPiece) {
+function howToWear(focus: StylePiece, missing: MissingPiece | null) {
   const piece = focus.name.toLowerCase();
+  if (!missing) {
+    return `Let the ${piece} lead and keep the rest of the outfit quiet. Everything here is already in your closet.`;
+  }
   const buy = missing.item_name.toLowerCase();
   if (!wearsToGym(focus) && /legging|sneaker|hoodie|sports bra|bike short/.test(buy)) {
     return `Leave the ${piece} at home. Wear the ${buy} for the gym.`;
@@ -508,6 +526,8 @@ function shoppingGaps(
     add(buy("Black blazer", `${focus.name} needs a sharper layer for ${occasion.toLowerCase()}.`, "black blazer women"));
   } else if (stretch) {
     add(buy("Tailored trousers", `${focus.name} reads too relaxed for ${occasion.toLowerCase()} until these are added.`, "tailored trousers women"));
+    // If the closet already has trousers, a blazer is the next way to dress it up.
+    add(buy("Black blazer", `${focus.name} reads too relaxed for ${occasion.toLowerCase()} until a sharp layer goes over it.`, "black blazer women"));
   }
 
   if (weather === "Rainy" && !items.some((piece) => piece.category === "Outerwear")) {
@@ -563,6 +583,47 @@ function shoppingGaps(
   }
 
   return gaps;
+}
+
+type Owned = { categories: ClothingCategory[]; match: RegExp; color?: RegExp };
+
+// How to tell that the closet already holds a suggested piece. A piece counts
+// when its category fits and its name (or style) names the same garment.
+const ALREADY_OWNED: Record<string, Owned> = {
+  "straight leg jeans women": { categories: ["Bottoms"], match: /\bjeans?\b/ },
+  "white cotton t-shirt women": { categories: ["Tops"], match: /\btees?\b|t-?shirts?/, color: /white/ },
+  "white leather sneakers women": { categories: ["Shoes"], match: /sneakers?|trainers?/, color: /white/ },
+  "black blazer women": { categories: ["Outerwear", "Tops"], match: /blazers?/ },
+  "tailored trousers women": { categories: ["Bottoms"], match: /trousers?|slacks|tailored/ },
+  "black loafers women": { categories: ["Shoes"], match: /loafers?/ },
+  "light overshirt women": { categories: ["Tops", "Outerwear"], match: /overshirt|shacket/ },
+  "light raincoat women": { categories: ["Outerwear"], match: /rain|trench/ },
+  "wool coat women": { categories: ["Outerwear"], match: /\bcoats?\b/ },
+  "black leggings women": { categories: ["Bottoms"], match: /leggings?/ },
+  "silk blouse women": { categories: ["Tops"], match: /blouse/ },
+  "small leather shoulder bag women": { categories: ["Accessories"], match: /\bbags?\b|purse/ },
+  "black leather belt women": { categories: ["Accessories"], match: /\bbelts?\b/ },
+  "gold hoop earrings women": { categories: ["Accessories"], match: /hoops?|earrings?/ },
+  "running sneakers women": { categories: ["Shoes"], match: /running|trainers?|athletic/ },
+  "black sports bra women": { categories: ["Tops"], match: /sports? bra|\bbra\b/ },
+  "zip hoodie women": { categories: ["Tops", "Outerwear"], match: /hoodie/ },
+  "bike shorts women": { categories: ["Bottoms"], match: /bike shorts?|cycling/ },
+  "strappy heels women": { categories: ["Shoes"], match: /heels?|stiletto|strappy/ },
+  "structured tote bag women": { categories: ["Accessories"], match: /\btotes?\b/ },
+  "canvas tote bag women": { categories: ["Accessories"], match: /\btotes?\b/ },
+};
+
+/** True when the closet already has the piece a look would tell you to buy. */
+export function closetHas(closet: StylePiece[], gap: MissingPiece) {
+  const rule = ALREADY_OWNED[gap.search_query];
+  const wanted = gap.item_name.trim().toLowerCase();
+  return closet.some((piece) => {
+    const name = piece.name.trim().toLowerCase();
+    if (name === wanted || name.replace(/s$/, "") === wanted.replace(/s$/, "")) return true;
+    if (!rule || !rule.categories.includes(piece.category)) return false;
+    if (!rule.match.test(`${name} ${piece.style.toLowerCase()}`)) return false;
+    return !rule.color || rule.color.test(`${name} ${piece.colors.join(" ").toLowerCase()}`);
+  });
 }
 
 function buy(item_name: string, why_it_matches: string, search_query: string): MissingPiece {

@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
+import { RotateCw, X } from "lucide-react";
 import { AiWorking } from "@/components/ai-working";
 import { RetryNotice } from "@/components/retry-notice";
-import { compressImage } from "@/lib/compress-image";
+import { compressImage, rotateDataUrl } from "@/lib/compress-image";
 import { parseTags } from "@/lib/clothing";
 import { getClosetSnapshot, saveCloset } from "@/lib/closet-storage";
 import { friendlyAiError } from "@/lib/friendly-error";
@@ -31,6 +31,7 @@ export function AddItemSheet({ open, onClose }: AddItemSheetProps) {
   const [mocked, setMocked] = useState(false);
   const [saving, setSaving] = useState(false);
   const [canRetry, setCanRetry] = useState(false);
+  const [rotating, setRotating] = useState(false);
   const lastFile = useRef<File | null>(null);
 
   useEffect(() => {
@@ -104,6 +105,19 @@ export function AddItemSheet({ open, onClose }: AddItemSheetProps) {
       setPhase("pick");
       setCanRetry(Boolean(lastFile.current));
       setError(friendlyAiError(fileError, "Couldn't read that photo. Try again."));
+    }
+  }
+
+  async function rotate() {
+    if (!image || rotating) return;
+    setRotating(true);
+    try {
+      setImage(await rotateDataUrl(image));
+    } catch (rotateError) {
+      setCanRetry(false);
+      setError(friendlyAiError(rotateError, "Couldn't turn that photo. Try again."));
+    } finally {
+      setRotating(false);
     }
   }
 
@@ -232,6 +246,22 @@ export function AddItemSheet({ open, onClose }: AddItemSheetProps) {
                 />
               ) : null}
             </div>
+
+            {image && phase !== "reading" ? (
+              <div className="mt-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => void rotate()}
+                  disabled={rotating}
+                  className="chip-hit disabled:opacity-60"
+                >
+                  <span className="chip gap-1.5 border border-ink bg-transparent text-ink">
+                    <RotateCw size={16} strokeWidth={1.5} aria-hidden="true" />
+                    Rotate
+                  </span>
+                </button>
+              </div>
+            ) : null}
 
             {phase === "reading" ? <AiWorking compact label="Reading the photo…" /> : null}
 
