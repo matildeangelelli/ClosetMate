@@ -15,9 +15,11 @@ import { ScreenSkeleton } from "@/components/screen-skeleton";
 import { MissingPieceCard } from "@/components/missing-piece-card";
 import { StoreLinks } from "@/components/store-links";
 import { shopItem } from "@/lib/shop-items";
+import { demoCloset } from "@/lib/demo-closet";
 import {
   getClosetServerSnapshot,
   getClosetSnapshot,
+  saveCloset,
   subscribeCloset,
   useHydrated,
 } from "@/lib/closet-storage";
@@ -53,6 +55,21 @@ export function OutfitsStudio() {
   const hydrated = useHydrated();
   const searchParams = useSearchParams();
   const requestedId = searchParams.get("item");
+  const opensDemoPiece =
+    hydrated &&
+    items.length === 0 &&
+    demoCloset().some((item) => item.id === requestedId);
+
+  // A shared link to a demo piece, opened in a browser with an empty closet,
+  // loads the demo closet so the link shows that piece instead of an empty page.
+  useEffect(() => {
+    if (!opensDemoPiece) return;
+    try {
+      saveCloset(demoCloset());
+    } catch {
+      // Storage is full or blocked. The empty-closet screen still shows.
+    }
+  }, [opensDemoPiece]);
   // A small label says where the outfit text came from: always in development,
   // and on the live site when the link ends with ?debug=1.
   const showSource =
@@ -242,7 +259,7 @@ export function OutfitsStudio() {
     }
   }
 
-  if (!hydrated) {
+  if (!hydrated || opensDemoPiece) {
     return (
       <main>
         <PageHeading title="Outfits" detail="Ways to wear what you already own." />
