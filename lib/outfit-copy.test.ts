@@ -40,9 +40,9 @@ test("template text only names pieces in the outfit, for every piece, occasion a
           assert.ok(count("Outerwear") <= 1, `two outer layers in ${where}`);
           const dress = count("Dresses") > 0;
           const missingCategory = outfit.missing_piece?.search_query ?? "";
-          const hasTop = count("Tops") > 0 || /t-shirt|blouse|sports bra/.test(missingCategory);
+          const hasTop = count("Tops") > 0 || /t-shirt|blouse|sports bra|shirt|tee|knit top|tank/.test(missingCategory);
           const hasBottom =
-            count("Bottoms") > 0 || /jeans|trousers|leggings|bike shorts/.test(missingCategory);
+            count("Bottoms") > 0 || /jeans|trousers|leggings|bike shorts|skirt|jogger/.test(missingCategory);
           assert.ok(dress || (hasTop && hasBottom), `no top and bottom or dress in ${where}`);
           if (outfit.missing_piece) {
             assert.equal(closetHas(closet, outfit.missing_piece), false, `already owned: ${where}`);
@@ -52,6 +52,19 @@ test("template text only names pieces in the outfit, for every piece, occasion a
     }
   }
   assert.ok(checked > 50, `only ${checked} outfits checked`);
+});
+
+test("looks for the same piece never all suggest the same thing to buy", () => {
+  for (const focus of closet) {
+    for (const occasion of OCCASIONS) {
+      for (const weather of WEATHERS) {
+        const plan = planOutfits({ closet, focusId: focus.id, occasion, weather, exclude: [] });
+        if (!plan.ok || plan.outfits.length < 2) continue;
+        const queries = plan.outfits.map((outfit) => outfit.missing_piece?.search_query ?? "");
+        assert.equal(new Set(queries).size, queries.length, `${focus.id}/${occasion}/${weather}: ${queries.join(", ")}`);
+      }
+    }
+  }
 });
 
 test("model text that names a piece outside the outfit is rejected, then replaced by the template", () => {

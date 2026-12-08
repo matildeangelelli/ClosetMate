@@ -360,8 +360,7 @@ function styleLooks(
         combo.map((piece) => piece.id),
         gap.search_query,
       );
-      if (blocked.has(signature)) continue;
-      if (!needs && usedQueries.has(gap.search_query)) continue;
+      if (blocked.has(signature) || usedQueries.has(gap.search_query)) continue;
       usedQueries.add(gap.search_query);
       outfits.push(
         describeOutfit(combo, focus, occasion, weather, outfits.length, gap),
@@ -513,12 +512,14 @@ function shoppingGaps(
         `They replace everyday bottoms so the ${focus.name.toLowerCase()} can go to the gym.`,
         "black leggings women",
       ));
+      add(buy("Jogger pants", "They are soft and easy to move in for a workout.", "jogger pants women"));
     }
     if (!gymShoe) {
       add(buy("Running sneakers", "They are the shoes this workout needs.", "running sneakers women"));
     }
     if (!items.some((piece) => piece.category === "Tops" || piece.category === "Dresses")) {
       add(buy("Sports bra", "It is the top that belongs with this at the gym.", "black sports bra women"));
+      add(buy("Workout tank", "It is a light top that breathes while you train.", "workout tank top women"));
     }
     if (weather === "Hot" && !gymBottom) {
       add(buy("Bike shorts", "They keep a hot workout light.", "bike shorts women"));
@@ -543,22 +544,37 @@ function shoppingGaps(
     add(buy("Wool coat", "Nothing you own layers over this in the cold.", "wool coat women"));
   }
 
+  // When the look has no bottom (or no top), offer a few different ones,
+  // so each look suggests its own piece instead of the same one every time.
+  const piece = focus.name.toLowerCase();
   if (!categories.has("Bottoms") && !categories.has("Dresses")) {
-    if (occasion === "Gym") {
-      add(buy("Black leggings", `They turn the ${focus.name.toLowerCase()} into a gym outfit.`, "black leggings women"));
-    } else if (dressed) {
-      add(buy("Tailored trousers", `They dress up the ${focus.name.toLowerCase()}.`, "tailored trousers women"));
-    } else {
-      add(buy("Straight jeans", `They are the bottom that belongs with the ${focus.name.toLowerCase()}.`, "straight leg jeans women"));
-    }
+    const bottoms = dressed
+      ? [
+          buy("Tailored trousers", `They dress up the ${piece}.`, "tailored trousers women"),
+          buy("Black pencil skirt", `It turns the ${piece} into a polished look.`, "black pencil skirt women"),
+          buy("Wide-leg trousers", `Their clean line makes the ${piece} look dressed.`, "wide leg trousers women"),
+        ]
+      : [
+          buy("Straight jeans", `They are the bottom that belongs with the ${piece}.`, "straight leg jeans women"),
+          buy("Chino trousers", `They keep the ${piece} easy but neat.`, "chino trousers women"),
+          buy("Denim midi skirt", `It gives the ${piece} a relaxed, longer line.`, "denim midi skirt women"),
+        ];
+    bottoms.forEach(add);
   }
 
   if (!categories.has("Tops") && !categories.has("Dresses")) {
-    add(
-      dressed
-        ? buy("Silk blouse", `It gives the ${focus.name.toLowerCase()} a top.`, "silk blouse women")
-        : buy("White tee", `It gives the ${focus.name.toLowerCase()} a simple top.`, "white cotton t-shirt women"),
-    );
+    const tops = dressed
+      ? [
+          buy("Silk blouse", `It gives the ${piece} a soft, dressed top.`, "silk blouse women"),
+          buy("White button-down shirt", `It gives the ${piece} a crisp top.`, "white button down shirt women"),
+          buy("Fitted knit top", `It gives the ${piece} a sleek top.`, "fitted knit top women"),
+        ]
+      : [
+          buy("White tee", `It gives the ${piece} a simple top.`, "white cotton t-shirt women"),
+          buy("Striped long-sleeve tee", `It gives the ${piece} an easy top with a little pattern.`, "striped long sleeve tee women"),
+          buy("Linen shirt", `It gives the ${piece} a light, relaxed top.`, "linen shirt women"),
+        ];
+    tops.forEach(add);
   }
 
   if (!categories.has("Shoes")) {
@@ -629,6 +645,16 @@ const ALREADY_OWNED: Record<string, Owned> = {
   "structured tote bag women": { categories: ["Accessories"], match: /\btotes?\b/ },
   "canvas tote bag women": { categories: ["Accessories"], match: /\btotes?\b/ },
   "white ankle socks women": { categories: ["Accessories"], match: /\bsocks?\b/ },
+  "black pencil skirt women": { categories: ["Bottoms"], match: /pencil/ },
+  "wide leg trousers women": { categories: ["Bottoms"], match: /wide.?leg/ },
+  "chino trousers women": { categories: ["Bottoms"], match: /chinos?/ },
+  "denim midi skirt women": { categories: ["Bottoms"], match: /skirt/ },
+  "white button down shirt women": { categories: ["Tops"], match: /button.?(down|up)|oxford/, color: /white/ },
+  "fitted knit top women": { categories: ["Tops"], match: /knit top|fitted knit/ },
+  "striped long sleeve tee women": { categories: ["Tops"], match: /stripe/ },
+  "linen shirt women": { categories: ["Tops"], match: /linen/ },
+  "jogger pants women": { categories: ["Bottoms"], match: /jogger|sweatpant|track pant/ },
+  "workout tank top women": { categories: ["Tops"], match: /tank/ },
 };
 
 /** Which core piece an outfit lacks: a top, a bottom, both, or none (a dress covers both). */

@@ -197,7 +197,7 @@ test("saving one tank look still leaves party ideas", () => {
     assert.ok(outfit.item_ids.includes(informal.id));
     assert.ok(!outfit.item_ids.includes(skirt.id));
     assert.notEqual(outfit.missing_piece?.search_query, "straight leg jeans women");
-    assert.match(outfit.missing_piece?.search_query ?? "", /trousers|jeans|leggings/);
+    assert.match(outfit.missing_piece?.search_query ?? "", /trousers|jeans|leggings|skirt/);
   }
 });
 
@@ -211,11 +211,13 @@ test("one piece still explains how to wear it and what to buy", () => {
   });
   assert.equal(plan.ok, true);
   if (!plan.ok) return;
-  // A top alone is not an outfit, so the piece to buy is the bottom.
-  assert.equal(plan.outfits.length, 1);
+  // A top alone is not an outfit, so each look buys a different bottom.
+  assert.equal(plan.outfits.length, 3);
+  const queries = plan.outfits.map((outfit) => outfit.missing_piece?.search_query);
+  assert.equal(new Set(queries).size, 3);
   for (const outfit of plan.outfits) {
     assert.match(outfit.styling_note, /tank/i);
-    assert.match(outfit.missing_piece?.search_query ?? "", /jeans/);
+    assert.match(outfit.missing_piece?.search_query ?? "", /jeans|chino|skirt/);
   }
 });
 
@@ -251,7 +253,7 @@ test("gym suggests workout clothes instead of a skirt or a bag", () => {
   assert.equal(plan.ok, true);
   if (!plan.ok) return;
   const names = plan.outfits.map((outfit) => outfit.missing_piece?.item_name);
-  assert.deepEqual(names, ["Black leggings"]);
+  assert.deepEqual(names, ["Black leggings", "Jogger pants"]);
   for (const outfit of plan.outfits) {
     assert.ok(outfit.item_ids.includes(tank.id));
     assert.ok(!outfit.item_ids.includes(skirt.id));
