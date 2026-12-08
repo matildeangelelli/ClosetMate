@@ -404,6 +404,9 @@ function whyItWorks(
 ) {
   const colors = uniqueColors(items);
   const layer = items.find(isLayer);
+  if (occasion === "Gym" && !wearsToGym(focus)) {
+    return `${focus.name} isn't gym wear. The ${missing.item_name.toLowerCase()} is.`;
+  }
   const colorText =
     colors.length <= 1
       ? `${colors[0] ?? focus.name} stays easy to match.`
@@ -421,6 +424,9 @@ function whyItWorks(
 function howToWear(focus: StylePiece, missing: MissingPiece) {
   const piece = focus.name.toLowerCase();
   const buy = missing.item_name.toLowerCase();
+  if (!wearsToGym(focus) && /legging|sneaker|hoodie|sports bra|bike short/.test(buy)) {
+    return `Leave the ${piece} at home. Wear the ${buy} for the gym.`;
+  }
   const separate = focus.category === "Bottoms" || focus.category === "Dresses";
   if (separate && /blazer|coat|jacket|shirt|raincoat|overshirt|cardigan/.test(buy)) {
     return `Wear the ${buy} over a plain top with the ${piece}.`;
@@ -492,10 +498,9 @@ function shoppingGaps(
     }
     if (weather === "Hot" && !gymBottom) {
       add(buy("Bike shorts", "They keep a hot workout light.", "bike shorts women"));
-    } else if (weather !== "Hot" && !items.some((piece) => /hoodie|track jacket/.test(`${piece.name} ${piece.style}`.toLowerCase()))) {
+    } else     if (weather !== "Hot" && !items.some((piece) => /hoodie|track jacket/.test(`${piece.name} ${piece.style}`.toLowerCase()))) {
       add(buy("Zip hoodie", "Wear it to the gym and take it off to train.", "zip hoodie women"));
     }
-    add(buy("Ankle socks", "They finish the sneakers.", "white ankle socks women"));
     return gaps;
   }
 
@@ -693,13 +698,16 @@ function choiceItems(choice: Choice, focus: StylePiece) {
   return [...map.values()];
 }
 
-function wearsToGym(piece: StylePiece) {
+export function wearsToGym(piece: StylePiece) {
   const text = `${piece.name} ${piece.style} ${piece.formality}`.toLowerCase();
   if (piece.category === "Dresses" || piece.category === "Accessories") return false;
-  if (piece.category === "Bottoms") return /short|legging|jogger|sweat|track|bike|athletic|gym/.test(text);
-  if (piece.category === "Shoes") return /running|trainer|athletic|gym/.test(text);
-  if (piece.category === "Outerwear") return /hoodie|track|windbreaker|zip/.test(text);
-  return !/blouse|silk|heel|loafer|dress shirt|oxford/.test(text);
+  if (piece.category === "Bottoms") {
+    return /\b(leggings|legging|joggers|jogger|sweatpants|sweatpant|track pants|track pant|bike shorts|bike short)\b/.test(text);
+  }
+  if (piece.category === "Shoes") return /\b(running|trainer|trainers|athletic|gym)\b/.test(text);
+  if (piece.category === "Outerwear") return /\b(hoodie|track jacket|windbreaker)\b/.test(text);
+  if (/\b(blouse|silk|button|oxford|poncho|knit|sweater|cardigan|flannel)\b/.test(text)) return false;
+  return /\b(tank|tee|t-shirt|tshirt|crop|jersey|athletic|gym|sport|workout)\b/.test(text);
 }
 
 function formalityAllows(piece: StylePiece, occasion: string) {

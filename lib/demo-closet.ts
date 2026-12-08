@@ -1,7 +1,8 @@
 import type { ClosetItem } from "@/lib/types";
 
 function photo(id: string) {
-  return `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=800&q=70`;
+  if (id.startsWith("http")) return id;
+  return `https://images.unsplash.com/photo-${id}?auto=format&fit=max&w=800&q=70`;
 }
 
 function piece(
@@ -29,10 +30,10 @@ function piece(
 
 export function demoCloset(): ClosetItem[] {
   return [
-    piece("demo-tee", "White cotton tee", "Tops", ["white"], "minimal", "casual", "1521572163474-6864f9cf17ab", 12),
+    piece("demo-tee", "White cotton tee", "Tops", ["white"], "minimal", "casual", "1581655353564-df123a1eb820", 12),
     piece("demo-shirt", "Blue button shirt", "Tops", ["blue"], "classic", "smart casual", "1602810318383-e386cc2a3ccf", 11),
     piece("demo-sweater", "Cream knit poncho", "Tops", ["cream"], "fringe", "casual", "1434389677669-e08b4cac3105", 10),
-    piece("demo-jeans", "Blue jeans", "Bottoms", ["blue"], "straight", "casual", "1584370848010-d7fe6bc767ec", 9),
+    piece("demo-jeans", "Blue jeans", "Bottoms", ["blue"], "straight", "casual", "https://images.pexels.com/photos/4210866/pexels-photo-4210866.jpeg?auto=compress&cs=tinysrgb&w=800", 9),
     piece("demo-shorts", "Denim short", "Bottoms", ["blue"], "relaxed", "casual", "1591195853828-11db59a44f6b", 8),
     piece("demo-slip", "Red evening gown", "Dresses", ["red"], "evening", "evening", "1595777457583-95e059d581b8", 7),
     piece("demo-floral", "Floral midi dress", "Dresses", ["red"], "floral", "smart casual", "1572804013309-59a88b7e92f1", 6),

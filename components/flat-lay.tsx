@@ -2,12 +2,12 @@ import { ClothingPhoto } from "@/components/clothing-photo";
 import type { ClosetItem } from "@/lib/types";
 
 const PLACE: Record<ClosetItem["category"], string> = {
-  Tops: "left-[6%] top-[5%] z-20 w-[48%]",
-  Dresses: "left-[16%] top-[6%] z-20 w-[62%]",
-  Outerwear: "left-[24%] top-[2%] z-10 w-[52%]",
-  Bottoms: "right-[5%] bottom-[9%] z-30 w-[50%]",
-  Shoes: "left-[7%] bottom-[5%] z-40 w-[34%]",
-  Accessories: "right-[3%] top-[8%] z-50 w-[30%]",
+  Tops: "left-[2%] top-[2%] z-20 w-[70%]",
+  Dresses: "left-[10%] top-[4%] z-20 w-[76%]",
+  Outerwear: "left-[14%] top-[0%] z-10 w-[72%]",
+  Bottoms: "right-[0%] bottom-[2%] z-30 w-[68%]",
+  Shoes: "left-[4%] bottom-[2%] z-40 w-[46%]",
+  Accessories: "right-[0%] top-[4%] z-50 w-[40%]",
 };
 
 export function FlatLay({
@@ -22,7 +22,7 @@ export function FlatLay({
     return (
       <div className={`flat-lay relative aspect-[4/5] overflow-hidden rounded-[28px] ${tile}`}>
         {only ? (
-          <div className="absolute inset-[14%]">
+          <div className="absolute inset-[8%]">
             <ClothingPhoto src={only.imageDataUrl} alt={only.name} />
           </div>
         ) : null}
@@ -33,7 +33,7 @@ export function FlatLay({
   return (
     <div className={`flat-lay relative aspect-[4/5] overflow-hidden rounded-[28px] ${tile}`}>
       {items.map((item) => (
-        <div key={item.id} className={`absolute aspect-square p-[8%] ${PLACE[item.category]}`}>
+        <div key={item.id} className={`absolute aspect-square ${PLACE[item.category]}`}>
           <ClothingPhoto src={item.imageDataUrl} alt={item.name} />
         </div>
       ))}

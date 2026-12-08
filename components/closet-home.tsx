@@ -13,7 +13,6 @@ import { Reveal } from "@/components/reveal";
 import { ScreenSkeleton } from "@/components/screen-skeleton";
 import { saveCloset, getClosetServerSnapshot, getClosetSnapshot, subscribeCloset, useHydrated } from "@/lib/closet-storage";
 import { getSavedSnapshot, saveOutfits } from "@/lib/saved-outfits";
-import { cutoutToDataUrl } from "@/lib/cutout";
 import { demoCloset } from "@/lib/demo-closet";
 import { friendlyAiError } from "@/lib/friendly-error";
 import { CATEGORIES, PASTEL_TILES, type ClothingCategory } from "@/lib/types";
@@ -55,20 +54,7 @@ export function ClosetHome() {
   function loadDemo() {
     setDemoError(null);
     try {
-      const items = demoCloset();
-      saveCloset(items);
-      void Promise.all(
-        items.map(async (item) => ({
-          ...item,
-          imageDataUrl: await cutoutToDataUrl(item.imageDataUrl),
-        })),
-      ).then((cut) => {
-        try {
-          saveCloset(cut);
-        } catch {
-          // Keep the original photos if the cutouts are too large to store.
-        }
-      });
+      saveCloset(demoCloset());
     } catch (error) {
       setDemoError(
         friendlyAiError(error, "The demo closet didn't open. Try again."),

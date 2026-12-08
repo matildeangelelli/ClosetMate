@@ -18,7 +18,7 @@ ClosetMate should feel like a premium editorial fashion app: warm paper, Fraunce
 | `--lilac` | `#E4DEF0` | Product tile |
 | `--warn` | `#8C3A2F` | Form and request errors |
 
-Product shots rotate sand, sky, sage, blush, and lilac. A garment is a cut-out, centered, `object-contain`, with generous padding and a soft drop shadow. Uploads and the demo closet remove the photo background in the browser. If that fails, the original photo stays.
+Product shots rotate sand, sky, sage, blush, and lilac. A garment is centered, `object-contain`, with padding, and the whole photo stays in frame. Shop pictures are full product photos, not cropped lifestyle shots.
 
 An outfit is one large pastel card. The top sits upper-left, the bottom lower-right, shoes along the bottom, and an accessory overlaps a corner.
 

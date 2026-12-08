@@ -28,7 +28,7 @@ import {
   type StyledOutfit,
   type Weather,
 } from "@/lib/outfits";
-import { lookSignature, outfitKey } from "@/lib/styling";
+import { lookSignature, outfitKey, wearsToGym } from "@/lib/styling";
 import {
   getSavedServerSnapshot,
   getSavedSnapshot,
@@ -336,6 +336,7 @@ export function OutfitsStudio() {
               focusId={focus.id}
               items={items}
               tile={PASTEL_TILES[index % PASTEL_TILES.length]}
+              occasion={occasion}
               saved={saved.some(
                 (entry) =>
                   entry.focusId === focus.id &&
@@ -349,6 +350,15 @@ export function OutfitsStudio() {
       ) : null}
     </main>
   );
+}
+
+function pieceCategory(name: string): ClosetItem["category"] {
+  const text = name.toLowerCase();
+  if (/legging|jean|trouser|short|skirt/.test(text)) return "Bottoms";
+  if (/sneaker|loafer|heel|shoe|boot/.test(text)) return "Shoes";
+  if (/hoodie|coat|blazer|jacket|overshirt|raincoat/.test(text)) return "Outerwear";
+  if (/bag|hoop|belt|sock|tote/.test(text)) return "Accessories";
+  return "Tops";
 }
 
 function ChipRow<T extends string>({
@@ -393,6 +403,7 @@ function OutfitCard({
   focusId,
   items,
   tile,
+  occasion,
   saved,
   onSave,
 }: {
@@ -401,6 +412,7 @@ function OutfitCard({
   focusId: string;
   items: ClosetItem[];
   tile: string;
+  occasion: string;
   saved: boolean;
   onSave: () => void;
 }) {
@@ -412,12 +424,28 @@ function OutfitCard({
     const item = items.find((entry) => entry.id === id);
     return item ? [item] : [];
   });
+  const worn = occasion === "Gym" ? owned.filter((item) => wearsToGym(item)) : owned;
   const buy = outfit.missing_piece ? shopItem(outfit.missing_piece.search_query) : null;
+  const suggested: ClosetItem | null =
+    outfit.missing_piece && buy
+      ? {
+          id: `buy-${outfit.missing_piece.search_query}`,
+          name: outfit.missing_piece.item_name,
+          category: pieceCategory(outfit.missing_piece.item_name),
+          colors: [],
+          style: "",
+          season: "All season",
+          formality: "",
+          imageDataUrl: buy.image,
+          createdAt: "",
+        }
+      : null;
+  const laidOut = suggested ? [...worn, suggested] : worn;
 
   return (
     <Reveal index={index}>
       <article>
-        <FlatLay items={owned} tile={tile} />
+        <FlatLay items={laidOut} tile={tile} />
         <div className="mt-8 flex items-start justify-between gap-3">
           <h2 className="outfit-title">{outfit.name}</h2>
           <button

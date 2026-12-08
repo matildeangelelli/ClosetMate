@@ -7,7 +7,6 @@ import { X } from "lucide-react";
 import { AiWorking } from "@/components/ai-working";
 import { RetryNotice } from "@/components/retry-notice";
 import { compressImage } from "@/lib/compress-image";
-import { cutoutToDataUrl } from "@/lib/cutout";
 import { parseTags } from "@/lib/clothing";
 import { getClosetSnapshot, saveCloset } from "@/lib/closet-storage";
 import { friendlyAiError } from "@/lib/friendly-error";
@@ -66,8 +65,7 @@ export function AddItemSheet({ open, onClose }: AddItemSheetProps) {
     setCanRetry(false);
     setPhase("reading");
     try {
-      const compressed = await compressImage(file);
-      const dataUrl = await cutoutToDataUrl(compressed);
+      const dataUrl = await compressImage(file);
       setImage(dataUrl);
       const response = await fetch("/api/ai", {
         method: "POST",
